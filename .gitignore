@@ -55,3 +55,11 @@ CropWise.code-workspace
 /ML_PRICE_FORECAST.md
 
 /ML_PRICE_FORECAST.md
+
+# Local media files - do not commit
+/CropRetain_Pitch_v2.mp4
+/cropREtain_for youtube .mp4
+/krishintech.jpeg
+
+# Local-only patch files
+*.patch

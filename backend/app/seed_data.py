@@ -16,6 +16,35 @@ from app.mock_data.crops import CROPS
 from app.mock_data.historical_prices import generate_all_history
 
 
+def _mark_seeded_verifications_as_demo(db, demo_emails) -> int:
+    """Databases seeded by older versions hold VERIFIED rows for the demo buyers
+    with no reviewed_by marker, so they display as PLATFORM_VERIFIED even though
+    no real admin reviewed them. Set ONLY the reviewed_by="demo-seed" marker
+    (which the display logic reads) on rows that are provably seed data:
+
+      * the buyer's e-mail is a known demo e-mail,
+      * reviewed_by is empty (a real admin review always records the admin), and
+      * every document URL is a demo:// placeholder.
+
+    Status, method, timestamps and audit logs are left exactly as they were, so
+    a genuine review (reviewed_by set) is never overwritten. Idempotent.
+    """
+    rows = (db.query(models.BuyerVerification)
+            .join(models.Buyer, models.Buyer.id == models.BuyerVerification.buyer_id)
+            .filter(models.Buyer.email.in_(list(demo_emails)),
+                    models.BuyerVerification.reviewed_by.is_(None))
+            .all())
+    changed = 0
+    for rec in rows:
+        urls = rec.document_urls or []
+        if urls and all(isinstance(u, str) and u.startswith("demo://") for u in urls):
+            rec.reviewed_by = "demo-seed"
+            changed += 1
+    if changed:
+        db.commit()
+    return changed
+
+
 def ensure_demo_buyer_verification_records(db=None, demo_emails=None) -> int:
     """Give every DEMO buyer that is marked verified a real, backing
     BuyerVerification record (plus its audit-log entry).
@@ -42,6 +71,7 @@ def ensure_demo_buyer_verification_records(db=None, demo_emails=None) -> int:
             models.Buyer.verification_status == "verified",
         ).all()
         created = 0
+        _mark_seeded_verifications_as_demo(db, demo_emails)
         for buyer in buyers:
             has_record = db.query(models.BuyerVerification.id).filter(
                 models.BuyerVerification.buyer_id == buyer.id
@@ -233,6 +263,7 @@ def seed():
                  gst_number="22AABCF1234A1Z5", license_number="FSSAI-10012345678901",
                  document_urls=["demo://freshfoods_gst.pdf", "demo://freshfoods_fssai.pdf"],
                  verification_status="VERIFIED", verification_method="PLATFORM_VERIFIED",
+                 reviewed_by="demo-seed",
                  verification_notes="Documents verified by CropRetain platform team. (Demo data)",
                  verified_at=dt.datetime.utcnow() - dt.timedelta(days=30)),
             dict(buyer_id=greenbasket.id, business_name="GreenBasket Retail",
@@ -240,6 +271,7 @@ def seed():
                  gst_number="22AABCG5678B2Z8",
                  document_urls=["demo://greenbasket_gst.pdf"],
                  verification_status="VERIFIED", verification_method="PLATFORM_VERIFIED",
+                 reviewed_by="demo-seed",
                  verification_notes="GST certificate verified. (Demo data)",
                  verified_at=dt.datetime.utcnow() - dt.timedelta(days=45)),
             dict(buyer_id=agriexport.id, business_name="AgriExport India",
@@ -247,6 +279,7 @@ def seed():
                  gst_number="22AABCA9012C3Z1", license_number="APEDA-EXP-2023-001",
                  document_urls=["demo://agriexport_gst.pdf", "demo://agriexport_apeda.pdf"],
                  verification_status="VERIFIED", verification_method="PLATFORM_VERIFIED",
+                 reviewed_by="demo-seed",
                  verified_at=dt.datetime.utcnow() - dt.timedelta(days=60)),
         ]
         for v in verif_seed:

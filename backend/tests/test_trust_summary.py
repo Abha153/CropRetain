@@ -423,8 +423,46 @@ def test_seeded_verified_buyer_gets_a_proper_backing_record(env):
     assert env.db.query(models.BuyerVerification).filter_by(buyer_id=non_demo.id).first() is None
     assert env.db.query(models.BuyerVerification).filter_by(buyer_id=already.id).one().reviewed_by == "real-admin"
 
-    assert env.summary("buyer", backed)["badges"] == ["VERIFIED"]
+    assert env.summary("buyer", backed)["verification"]["state"] == "NOT_VERIFIED"
+    assert env.summary("buyer", backed)["verification"]["tier"] == "DEMO_SEED"
+    assert "VERIFIED" not in env.summary("buyer", backed)["badges"]
     assert env.summary("buyer", non_demo)["verification"]["state"] == "NOT_VERIFIED"
+
+
+def test_demo_backfill_preserves_existing_verification_with_empty_reviewer(env):
+    buyer = env.buyer(email="seed-existing@demo", verification_status="verified")
+    submitted_at = dt.datetime(2024, 1, 2, 3, 4, 5)
+    reviewed_at = dt.datetime(2024, 2, 3, 4, 5, 6)
+    verified_at = dt.datetime(2024, 3, 4, 5, 6, 7)
+    record = env.verification(
+        buyer, "REJECTED",
+        verification_method="DOCUMENT_VERIFIED",
+        verification_notes="Keep this existing note.",
+        submitted_at=submitted_at,
+        reviewed_at=reviewed_at,
+        verified_at=verified_at,
+        reviewed_by="",
+    )
+    created_at = record.created_at
+    updated_at = record.updated_at
+
+    assert ensure_demo_buyer_verification_records(
+        env.db, demo_emails={buyer.email}
+    ) == 0
+    env.db.expire_all()
+    preserved = env.db.query(models.BuyerVerification).filter_by(
+        buyer_id=buyer.id
+    ).one()
+    assert preserved.id == record.id
+    assert preserved.verification_status == "REJECTED"
+    assert preserved.verification_method == "DOCUMENT_VERIFIED"
+    assert preserved.verification_notes == "Keep this existing note."
+    assert preserved.submitted_at == submitted_at
+    assert preserved.reviewed_at == reviewed_at
+    assert preserved.verified_at == verified_at
+    assert preserved.created_at == created_at
+    assert preserved.updated_at == updated_at
+    assert preserved.reviewed_by == ""
 
 
 def test_default_demo_buyers_all_get_backing_records(env):
@@ -435,7 +473,10 @@ def test_default_demo_buyers_all_get_backing_records(env):
     for b in env.db.query(models.Buyer).all():
         has = env.db.query(models.BuyerVerification).filter_by(buyer_id=b.id).first() is not None
         assert has is (b.verification_status == "verified")
-        assert (env.summary("buyer", b)["verification"]["state"] == "VERIFIED") is (b.verification_status == "verified")
+        summary = env.summary("buyer", b)
+        if b.verification_status == "verified":
+            assert summary["verification"]["state"] == "NOT_VERIFIED"
+            assert summary["verification"]["tier"] == "DEMO_SEED"
 
 
 # ===========================================================================

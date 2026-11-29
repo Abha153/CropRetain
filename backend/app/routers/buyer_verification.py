@@ -31,6 +31,7 @@ VALID_STATUSES = {"PENDING", "UNDER_REVIEW", "VERIFIED", "REJECTED", "SUSPENDED"
 # surface says the same thing. We never claim government/eNAM verification --
 # "PLATFORM_VERIFIED" means CropRetain's own admin reviewed the evidence.
 DISPLAY_STATUS = {
+    "DEMO_SEED": "DEMO_SEED",
     "PENDING":       "INSUFFICIENT_VERIFICATION_EVIDENCE",
     "UNDER_REVIEW":  "SELF_DECLARED",
     "VERIFIED":      "PLATFORM_VERIFIED",
@@ -41,12 +42,14 @@ DISPLAY_STATUS = {
     "SUSPENDED":     "VERIFICATION_REJECTED",
 }
 DISPLAY_LABEL = {
+    "DEMO_SEED": "Demo buyer (not platform verified)",
     "INSUFFICIENT_VERIFICATION_EVIDENCE": "Insufficient Verification Evidence",
     "SELF_DECLARED": "Self-Declared",
     "PLATFORM_VERIFIED": "Platform Verified",
     "VERIFICATION_REJECTED": "Verification Rejected",
 }
 DISPLAY_DESCRIPTION = {
+    "DEMO_SEED": "This profile is seeded demonstration data and was not reviewed by a real CropRetain administrator.",
     "INSUFFICIENT_VERIFICATION_EVIDENCE": "Not enough verification evidence has been submitted yet.",
     "SELF_DECLARED": "Information was submitted by the buyer but has not yet been independently verified by CropRetain.",
     "PLATFORM_VERIFIED": "Buyer information and submitted evidence were reviewed by CropRetain.",
@@ -56,6 +59,13 @@ DISPLAY_DESCRIPTION = {
 
 def display_info(verification: "models.BuyerVerification | None") -> dict:
     """Never 404s, never invents evidence: no row -> INSUFFICIENT_VERIFICATION_EVIDENCE."""
+    if verification is not None and verification.reviewed_by == "demo-seed":
+        status = "DEMO_SEED"
+        return {
+            "status": status,
+            "label": DISPLAY_LABEL[status],
+            "description": DISPLAY_DESCRIPTION[status],
+        }
     internal = verification.verification_status if verification else "PENDING"
     status = DISPLAY_STATUS.get(internal, "INSUFFICIENT_VERIFICATION_EVIDENCE")
     return {

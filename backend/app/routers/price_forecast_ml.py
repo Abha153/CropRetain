@@ -9,13 +9,27 @@ it loads artifacts produced by scripts/train_price_forecast.py.
   GET /forecast/ml/state     7-day-ahead STATEWIDE average forecast (separate model, models/price_forecast_state)
   GET /forecast/ml/compare   existing /market/compare result + forecast per market
 
-HONESTY: history comes from genuine live snapshots in market_prices
-(data_source="live"), exactly like the existing /forecast. When there is too little
-or stale live history the service falls back to replaying the tail of the TRAINING
-dataset; that result is ALWAYS flagged (is_historical_replay=true, history_source=
-"training_snapshot", plus a staleness warning) and is never used for the
-forecast_net_profit figures or the forecast ranking in /compare. No history at all,
-an unsupported crop, or an unknown market -> available:false with a reason.
+HONESTY: History comes from genuine live snapshots in market_prices
+(data_source="live"), exactly like the existing /forecast endpoint.
+
+When live history is insufficient or stale, the service may replay the tail
+of the TRAINING dataset when a suitable crop/market snapshot is available.
+
+Historical replay is ALWAYS explicitly flagged:
+- is_historical_replay=true
+- history_source="training_snapshot"
+- data_status="historical_replay"
+- history_age_days
+- A warning that the result is historical replay, NOT a current market forecast.
+
+Historical replay may be displayed as labelled information, but must NEVER
+be used for forecast_net_profit, forecast_ranking, or
+forecast_recommended_market in /compare.
+
+If no suitable history or training snapshot exists, the endpoint returns
+available:false with a reason.
+
+include_snapshot is accepted for backward compatibility only.
 """
 import json
 import logging
@@ -75,6 +89,9 @@ def _forecast_one(inf, db, crop, market, include_snapshot=False):
     return {
         "crop": crop, "market": market, "available": True,
         "history_source": source, "is_historical_replay": replay,
+        "data_status": "historical_replay" if replay else "live",
+        "data_status_note": (f"Historical replay: based on training-data prices as of {fc['as_of_date']} "
+                             f"({fc['history_age_days']} days ago), NOT a current market forecast.") if replay else None,
         "forecast": fc,
         "model": {
             "type": f"{arts.meta.get('model_label') or 'gradient boosting'}; is_machine_learning=true",

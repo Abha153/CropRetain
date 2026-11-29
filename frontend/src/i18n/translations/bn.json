@@ -906,6 +906,8 @@
   "verification.status.SUSPENDED": "স্থগিত",
   "verification.badge.insufficient": "অপর্যাপ্ত যাচাইকরণ প্রমাণ",
   "verification.badge.insufficientDesc": "এখনো যথেষ্ট যাচাইকরণ প্রমাণ জমা দেওয়া হয়নি।",
+  "verification.badge.demoSeed": "ডেমো ক্রেতা (যাচাই করা হয়নি)",
+  "verification.badge.demoSeedDesc": "এটি একটি ডেমো প্রোফাইল। CropRetain এটি পর্যালোচনা করেনি এবং এটি কোনো যাচাইকৃত ব্যবসাকে বোঝায় না।",
   "verification.badge.selfDeclared": "স্ব-ঘোষিত",
   "verification.badge.selfDeclaredDesc": "তথ্য ক্রেতা জমা দিয়েছেন তবে CropRetain স্বাধীনভাবে যাচাই করেনি।",
   "verification.badge.platformVerified": "প্ল্যাটফর্ম যাচাইকৃত",

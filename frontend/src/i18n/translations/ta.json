@@ -1262,6 +1262,8 @@
   "transport.quote.pickedUpAt": "எடுக்கப்பட்டது",
   "verification.badge.insufficient": "போதுமான சரிபார்ப்பு சான்று இல்லை",
   "verification.badge.insufficientDesc": "இதுவரை போதுமான சரிபார்ப்பு சான்று சமர்ப்பிக்கப்படவில்லை.",
+  "verification.badge.demoSeed": "டெமோ வாங்குபவர் (சரிபார்க்கப்படவில்லை)",
+  "verification.badge.demoSeedDesc": "இது ஒரு டெமோ சுயவிவரம். இதை CropRetain மதிப்பாய்வு செய்யவில்லை, மேலும் இது சரிபார்க்கப்பட்ட வணிகத்தை குறிக்காது.",
   "verification.badge.selfDeclared": "சுய அறிவிக்கப்பட்டது",
   "verification.badge.selfDeclaredDesc": "தகவல் வாங்குபவரால் சமர்ப்பிக்கப்பட்டது ஆனால் CropRetain ஆல் இன்னும் சுயாதீனமாக சரிபார்க்கப்படவில்லை.",
   "verification.badge.platformVerified": "தளத்தால் சரிபார்க்கப்பட்டது",

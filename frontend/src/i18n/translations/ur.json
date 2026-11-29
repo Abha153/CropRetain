@@ -1262,6 +1262,8 @@
   "transport.quote.pickedUpAt": "اٹھایا گیا",
   "verification.badge.insufficient": "تصدیق کے ناکافی ثبوت",
   "verification.badge.insufficientDesc": "ابھی تک تصدیق کے لیے کافی ثبوت جمع نہیں کروائے گئے۔",
+  "verification.badge.demoSeed": "ڈیمو خریدار (تصدیق شدہ نہیں)",
+  "verification.badge.demoSeedDesc": "یہ ایک ڈیمو پروفائل ہے۔ CropRetain نے اس کا جائزہ نہیں لیا اور یہ کسی تصدیق شدہ کاروبار کی نمائندگی نہیں کرتا۔",
   "verification.badge.selfDeclared": "خود اعلان کردہ",
   "verification.badge.selfDeclaredDesc": "معلومات خریدار نے جمع کروائیں لیکن CropRetain نے ابھی ان کی آزادانہ تصدیق نہیں کی۔",
   "verification.badge.platformVerified": "پلیٹ فارم سے تصدیق شدہ",

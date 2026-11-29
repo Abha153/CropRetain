@@ -1262,6 +1262,8 @@
   "transport.quote.pickedUpAt": "उठावल गइल",
   "verification.badge.insufficient": "सत्यापन के सबूत पूरा नइखे",
   "verification.badge.insufficientDesc": "अबहीं तक पूरा सत्यापन सबूत जमा नइखे भइल।",
+  "verification.badge.demoSeed": "डेमो खरीदार (सत्यापित नइखे)",
+  "verification.badge.demoSeedDesc": "ई एगो डेमो प्रोफाइल हवे। एकर समीक्षा CropRetain ना कइले बा आ ई कौनो सत्यापित कारोबार के नइखे दर्शावत।",
   "verification.badge.selfDeclared": "खुद घोषित",
   "verification.badge.selfDeclaredDesc": "जानकारी खरीदार द्वारा जमा कइल गइल रहे बाकिर अबहीं तक CropRetain द्वारा अलग से सत्यापित नइखे।",
   "verification.badge.platformVerified": "प्लेटफॉर्म सत्यापित",

@@ -1262,6 +1262,8 @@
   "transport.quote.pickedUpAt": "उठाओल गेल",
   "verification.badge.insufficient": "अपर्याप्त सत्यापन प्रमाण",
   "verification.badge.insufficientDesc": "अखन धरि पर्याप्त सत्यापन प्रमाण जमा नहि भेल।",
+  "verification.badge.demoSeed": "डेमो खरीदार (सत्यापित नहि)",
+  "verification.badge.demoSeedDesc": "ई एकटा प्रदर्शन प्रोफाइल अछि। एकर समीक्षा CropRetain नहि कएने अछि आ ई कोनो सत्यापित व्यवसायकेँ नहि दर्शबैत अछि।",
   "verification.badge.selfDeclared": "स्व-घोषित",
   "verification.badge.selfDeclaredDesc": "जानकारी क्रेता द्वारा जमा कएल गेल छल मुदा अखन धरि CropRetain द्वारा स्वतंत्र रूपसँ सत्यापित नहि।",
   "verification.badge.platformVerified": "प्लेटफॉर्म सत्यापित",
