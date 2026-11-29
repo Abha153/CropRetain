@@ -1262,6 +1262,8 @@
   "transport.quote.pickedUpAt": "ઉપાડેલ",
   "verification.badge.insufficient": "અપૂરતો ચકાસણી પુરાવો",
   "verification.badge.insufficientDesc": "હજુ સુધી પૂરતો ચકાસણી પુરાવો સબમિટ કરવામાં આવ્યો નથી.",
+  "verification.badge.demoSeed": "ડેમો ખરીદનાર (ચકાસાયેલ નથી)",
+  "verification.badge.demoSeedDesc": "આ એક ડેમો પ્રોફાઇલ છે. CropRetain દ્વારા તેની સમીક્ષા કરવામાં આવી નથી અને તે કોઈ ચકાસાયેલ વ્યવસાયને દર્શાવતી નથી.",
   "verification.badge.selfDeclared": "સ્વ-ઘોષિત",
   "verification.badge.selfDeclaredDesc": "માહિતી ખરીદદાર દ્વારા સબમિટ કરવામાં આવી હતી પરંતુ હજુ સુધી CropRetain દ્વારા સ્વતંત્ર રીતે ચકાસાયેલ નથી.",
   "verification.badge.platformVerified": "પ્લેટફોર્મ ચકાસાયેલ",

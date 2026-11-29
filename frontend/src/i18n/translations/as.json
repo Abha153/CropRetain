@@ -1282,6 +1282,8 @@
   "transport.quote.pickedUpAt": "à¦¤à§‹à¦²à¦¾ à¦¹à¦¯à¦¼à§‡à¦›à§‡",
   "verification.badge.insufficient": "Insufficient à¦¯à¦¾à¦šà¦¾à¦‡ Evidence",
   "verification.badge.insufficientDesc": "à¦¨à¦¾à¦‡t enough verification evidence has been submitted yet.",
+  "verification.badge.demoSeed": "ডেমো ক্ৰেতা (যাচাই কৰা হোৱা নাই)",
+  "verification.badge.demoSeedDesc": "এইটো এটা ডেমো প্ৰফাইল। ইয়াক CropRetain-এ পৰ্যালোচনা কৰা নাই আৰু ই কোনো যাচাইকৃত ব্যৱসায়ক প্ৰতিনিধিত্ব নকৰে।",
   "verification.badge.selfDeclared": "à¦¸à§à¦¬-à¦˜à§‹à¦·à¦£à¦¾",
   "verification.badge.selfDeclaredDesc": "Information was à¦œà¦®à¦¾ à¦¦à¦¿à¦¯à¦¼à¦¾ by the buyer but has not yet been independently verified by CropRetain.",
   "verification.badge.platformVerified": "Platform à¦¯à¦¾à¦šà¦¾à¦‡",

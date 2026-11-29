@@ -1262,6 +1262,8 @@
   "transport.quote.pickedUpAt": "ਚੁੱਕਿਆ ਗਿਆ",
   "verification.badge.insufficient": "ਨਾਕਾਫ਼ੀ ਤਸਦੀਕ ਸਬੂਤ",
   "verification.badge.insufficientDesc": "ਹਾਲੇ ਤੱਕ ਲੋੜੀਂਦਾ ਤਸਦੀਕ ਸਬੂਤ ਜਮ੍ਹਾਂ ਨਹੀਂ ਹੋਇਆ।",
+  "verification.badge.demoSeed": "ਡੈਮੋ ਖਰੀਦਦਾਰ (ਤਸਦੀਕ ਨਹੀਂ ਕੀਤਾ)",
+  "verification.badge.demoSeedDesc": "ਇਹ ਇੱਕ ਡੈਮੋ ਪ੍ਰੋਫਾਈਲ ਹੈ। CropRetain ਨੇ ਇਸ ਦੀ ਸਮੀਖਿਆ ਨਹੀਂ ਕੀਤੀ ਅਤੇ ਇਹ ਕਿਸੇ ਤਸਦੀਕਸ਼ੁਦਾ ਕਾਰੋਬਾਰ ਨੂੰ ਨਹੀਂ ਦਰਸਾਉਂਦਾ।",
   "verification.badge.selfDeclared": "ਸਵੈ-ਘੋਸ਼ਿਤ",
   "verification.badge.selfDeclaredDesc": "ਜਾਣਕਾਰੀ ਖਰੀਦਦਾਰ ਦੁਆਰਾ ਜਮ੍ਹਾਂ ਕੀਤੀ ਗਈ ਸੀ ਪਰ ਹਾਲੇ ਤੱਕ CropRetain ਦੁਆਰਾ ਸੁਤੰਤਰ ਤੌਰ 'ਤੇ ਤਸਦੀਕ ਨਹੀਂ ਹੋਈ।",
   "verification.badge.platformVerified": "ਪਲੇਟਫਾਰਮ ਤਸਦੀਕਸ਼ੁਦਾ",

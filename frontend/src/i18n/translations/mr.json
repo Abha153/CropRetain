@@ -607,6 +607,8 @@
   "transport.quote.pickedUpAt": "उचलले",
   "verification.badge.insufficient": "अपुरे सत्यापन पुरावा",
   "verification.badge.insufficientDesc": "अजून पुरेसे सत्यापन पुरावे सादर केलेले नाहीत.",
+  "verification.badge.demoSeed": "डेमो खरेदीदार (सत्यापित नाही)",
+  "verification.badge.demoSeedDesc": "हे एक डेमो प्रोफाइल आहे. CropRetain ने याचे पुनरावलोकन केलेले नाही आणि हे सत्यापित व्यवसाय दर्शवत नाही.",
   "verification.badge.selfDeclared": "स्व-घोषित",
   "verification.badge.selfDeclaredDesc": "खरेदीदाराने स्वतःची माहिती दिली आहे, परंतु CropRetain ने अजून तिची स्वतंत्रपणे पडताळणी केलेली नाही.",
   "verification.badge.platformVerified": "प्लॅटफॉर्मवर सत्यापित",

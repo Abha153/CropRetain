@@ -1407,6 +1407,8 @@
   "transport.quote.pickedUpAt": "ತೆಗೆದುಕೊಂಡಿದೆ",
   "verification.badge.insufficient": "Insufficient ಸತ್ಯಾಪನ Evidence",
   "verification.badge.insufficientDesc": "ಇಲ್ಲt enough verification evidence has been submitted yet.",
+  "verification.badge.demoSeed": "ಡೆಮೊ ಖರೀದಿದಾರ (ಪರಿಶೀಲಿಸಲಾಗಿಲ್ಲ)",
+  "verification.badge.demoSeedDesc": "ಇದು ಪ್ರದರ್ಶನ ಪ್ರೊಫೈಲ್ ಆಗಿದೆ. ಇದನ್ನು CropRetain ಪರಿಶೀಲಿಸಿಲ್ಲ ಮತ್ತು ಇದು ಪರಿಶೀಲಿತ ವ್ಯವಹಾರವನ್ನು ಪ್ರತಿನಿಧಿಸುವುದಿಲ್ಲ.",
   "verification.badge.selfDeclared": "ಸ್ವ-ಘೋಷಣೆ",
   "verification.badge.selfDeclaredDesc": "Information was submitted by ಕ್ರೇತೃ but has not yet been independently verified by CropRetain.",
   "verification.badge.platformVerified": "Platform ಪರಿಶೀಲಿತ",
