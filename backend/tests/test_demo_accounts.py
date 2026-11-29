@@ -191,6 +191,7 @@ def test_badge_marks_seeded_demo_verification_but_not_real_review_or_unverified(
     s = client.get(f"/buyer-verification/{seeded.id}/badge").json()
     r = client.get(f"/buyer-verification/{real.id}/badge").json()
     p = client.get(f"/buyer-verification/{preeti.id}/badge").json()
-    assert s["demo_seed"] is True
-    assert r["demo_seed"] is False and r["status"] == "PLATFORM_VERIFIED"
-    assert p["demo_seed"] is False and p["status"] == "INSUFFICIENT_VERIFICATION_EVIDENCE"
+    assert set(s) == {"buyer_id", "status", "label", "description"}
+    assert s["status"] == "DEMO_SEED"
+    assert r["status"] == "PLATFORM_VERIFIED"
+    assert p["status"] == "INSUFFICIENT_VERIFICATION_EVIDENCE"

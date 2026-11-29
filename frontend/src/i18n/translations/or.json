@@ -1262,6 +1262,8 @@
   "transport.quote.pickedUpAt": "ଉଠାଯାଇଛି",
   "verification.badge.insufficient": "ଅପର୍ଯ୍ୟାପ୍ତ ଯାଞ୍ଚ ପ୍ରମାଣ",
   "verification.badge.insufficientDesc": "ଏପର୍ଯ୍ୟନ୍ତ ପର୍ଯ୍ୟାପ୍ତ ଯାଞ୍ଚ ପ୍ରମାଣ ଦାଖଲ ହୋଇନାହିଁ।",
+  "verification.badge.demoSeed": "ଡେମୋ କ୍ରେତା (ଯାଞ୍ଚ ହୋଇନାହିଁ)",
+  "verification.badge.demoSeedDesc": "ଏହା ଏକ ଡେମୋ ପ୍ରୋଫାଇଲ୍। CropRetain ଏହାର ସମୀକ୍ଷା କରିନାହିଁ ଏବଂ ଏହା କୌଣସି ଯାଞ୍ଚିତ ବ୍ୟବସାୟକୁ ପ୍ରତିନିଧିତ୍ୱ କରେ ନାହିଁ।",
   "verification.badge.selfDeclared": "ସ୍ୱ-ଘୋଷିତ",
   "verification.badge.selfDeclaredDesc": "ସୂଚନା କ୍ରେତାଙ୍କ ଦ୍ୱାରା ଦାଖଲ ହୋଇଥିଲା କିନ୍ତୁ ଏପର୍ଯ୍ୟନ୍ତ CropRetain ଦ୍ୱାରା ସ୍ୱାଧୀନ ଭାବେ ଯାଞ୍ଚ ହୋଇନାହିଁ।",
   "verification.badge.platformVerified": "ପ୍ଲାଟଫର୍ମ ଯାଞ୍ଚିତ",

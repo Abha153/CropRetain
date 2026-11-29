@@ -1262,6 +1262,8 @@
   "transport.quote.pickedUpAt": "എടുത്തു",
   "verification.badge.insufficient": "മതിയായ പരിശോധനാ തെളിവില്ല",
   "verification.badge.insufficientDesc": "ഇതുവരെ മതിയായ പരിശോധനാ തെളിവ് സമർപ്പിച്ചിട്ടില്ല.",
+  "verification.badge.demoSeed": "ഡെമോ വാങ്ങുന്നയാൾ (പരിശോധിച്ചിട്ടില്ല)",
+  "verification.badge.demoSeedDesc": "ഇതൊരു ഡെമോ പ്രൊഫൈലാണ്. ഇത് CropRetain അവലോകനം ചെയ്തിട്ടില്ല, ഇത് പരിശോധിച്ച ഒരു ബിസിനസിനെ സൂചിപ്പിക്കുന്നില്ല.",
   "verification.badge.selfDeclared": "സ്വയം പ്രഖ്യാപിച്ചത്",
   "verification.badge.selfDeclaredDesc": "വിവരങ്ങൾ വാങ്ങുന്നയാൾ സമർപ്പിച്ചതാണ്, പക്ഷേ CropRetain ഇതുവരെ സ്വതന്ത്രമായി പരിശോധിച്ചിട്ടില്ല.",
   "verification.badge.platformVerified": "പ്ലാറ്റ്‌ഫോം പരിശോധിച്ചത്",

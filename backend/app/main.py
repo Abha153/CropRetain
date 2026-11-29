@@ -1,9 +1,9 @@
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 import time
 
 from app.config import settings, logger
-from app.database import Base, engine, run_lightweight_migrations
+from app.database import engine, init_database
 from sqlalchemy import text
 from app.seed_data import seed, ensure_demo_buyer_verification_records
 from app.demo_policy import auto_seed_allowed
@@ -23,9 +23,9 @@ from app.routers import price_forecast_ml
 from app.routers import past_prices
 from app.routers import soil
 
-Base.metadata.create_all(bind=engine)
-run_lightweight_migrations()
-
+# NOTE: no database work happens at import time. The schema is created and
+# migrated in on_startup() via init_database(), so importing this module (tests,
+# tooling, `python -c`) never touches a database.
 app = FastAPI(
     title=settings.app_name,
     description="CropRetain API -- Smart Markets. Better Prices. Stronger Farmers.",
@@ -74,7 +74,8 @@ def _backfill_offer_rounds():
         logger.info("startup: offer-round backfill created %d round(s)", n)
     except Exception:
         db.rollback()
-        logger.exception("startup: offer-round backfill failed (offers are still lazily backfilled on use)")
+        logger.exception("startup: offer-round backfill failed")
+        raise
     finally:
         db.close()
 
@@ -82,19 +83,17 @@ def _backfill_offer_rounds():
 @app.on_event("startup")
 def on_startup():
     t0 = time.monotonic()
+    # Schema first (models registered, bounded retry on transient connection
+    # errors). A persistent failure raises here and stops the boot loudly.
+    init_database()
     if auto_seed_allowed(settings.app_env):
         seed()
+        logger.info("startup: seed() completed in %.3fs", time.monotonic() - t0)
+        # Demo-only repair: never run against a production database.
+        ensure_demo_buyer_verification_records()
     else:
         logger.info("startup: APP_ENV=%s -- automatic demo seeding is disabled", settings.app_env)
     _backfill_offer_rounds()
-    logger.info("startup: seed() completed in %.3fs", time.monotonic() - t0)
-    # Trust summaries need a backing BuyerVerification record for every demo
-    # buyer marked verified (see seed_data.ensure_demo_buyer_verification_records).
-    # Idempotent; a failure here must never stop the API from starting.
-    try:
-        ensure_demo_buyer_verification_records()
-    except Exception:
-        logger.exception("startup: could not backfill demo buyer verification records")
 
 
 @app.get("/")
@@ -121,11 +120,14 @@ def health():
             conn.execute(text("SELECT 1"))
     except Exception:
         db_ok = False
-    return {
+    result = {
         "status": "ok" if db_ok else "degraded",
         "db_ok": db_ok,
         "db_check_ms": round((time.monotonic() - t0) * 1000, 1),
     }
+    if not db_ok:
+        raise HTTPException(status_code=503, detail=result)
+    return result
 
 
 app.include_router(auth.router)

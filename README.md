@@ -102,7 +102,7 @@ Backend layout follows a simple pattern: `routers/` handle HTTP and auth, `servi
 ### Prerequisites
 - Python **3.12**
 - Node.js **18+** and npm
-- A PostgreSQL database (a free [Supabase](https://supabase.com) project works well)
+- SQLite works for local development; PostgreSQL (for example Supabase) is recommended for shared or production deployments
 
 ### 1. Clone
 ```bash
@@ -117,8 +117,9 @@ python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 cp .env.example .env               # Windows: copy .env.example .env
-# edit .env, set at least DATABASE_URL and SECRET_KEY (see Configuration)
-uvicorn app.main:app --reload
+# SQLite is the safe local default; set DATABASE_URL to PostgreSQL for production.
+python -m app.init_db
+python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 The API is now at http://localhost:8000 and interactive docs at http://localhost:8000/docs. On first start the database tables are created. When `APP_ENV` is not `production` (the default for local runs) the app also seeds an empty database with shared-password demo data; **set `APP_ENV=production` on every real deployment** to disable that.
 
@@ -130,6 +131,22 @@ cp .env.example .env               # set VITE_API_BASE_URL=http://localhost:8000
 npm run dev
 ```
 Open http://localhost:5173.
+
+Health check:
+```bash
+curl http://localhost:8000/health
+```
+
+PowerShell convenience startup (from the repository root):
+```powershell
+.\start-dev.ps1
+```
+
+Linux/macOS convenience startup (from the repository root):
+```bash
+chmod +x start-dev.sh
+./start-dev.sh
+```
 
 ### 4. (Optional) ML forecast
 ```bash
@@ -145,7 +162,7 @@ All backend settings live in `backend/.env` (see `backend/.env.example`).
 
 | Variable | Required | Description |
 |---|---|---|
-| `DATABASE_URL` | **Yes** | SQLAlchemy URL, e.g. `postgresql+psycopg2://user:pass@host:5432/postgres?sslmode=require` |
+| `DATABASE_URL` | Local default, required in production | SQLAlchemy URL. Local default: `sqlite:///./cropretain.db`; PostgreSQL example: `postgresql+psycopg2://user:pass@host:5432/postgres?sslmode=require` |
 | `SECRET_KEY` | Yes in production | JWT signing key. If unset, a random one is generated at start-up (tokens reset on restart). |
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD` | Yes in production | Protects `/admin/*`. A warning is logged if the demo default is used. |
 | `CORS_ORIGINS` | Yes in production | Comma-separated list of allowed frontend origins. |

@@ -123,8 +123,8 @@ def main() -> int:
         print(f"Cannot create demo accounts: {problem}", file=sys.stderr)
         return 2
 
-    from app.database import Base, engine, SessionLocal
-    Base.metadata.create_all(bind=engine)
+    from app.database import SessionLocal, init_database
+    init_database()  # registers models, additive create_all + migrations
     db = SessionLocal()
     try:
         result = seed_demo_accounts(db, settings.demo_account_password)

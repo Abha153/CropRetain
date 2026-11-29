@@ -1,29 +1,59 @@
+import logging
+import time
+
 from sqlalchemy import create_engine
+from sqlalchemy.exc import DBAPIError, OperationalError
 from sqlalchemy.orm import sessionmaker, declarative_base
 
 from app.config import settings
+from app.demo_policy import is_production
+
+_log = logging.getLogger("cropretain")
 
 if not settings.database_url:
-    raise RuntimeError(
-        "DATABASE_URL is not set. CropRetain's MVP database is PostgreSQL "
-        "(Supabase) -- there is no local SQLite fallback anymore. Copy "
-        "backend/.env.example to backend/.env and set DATABASE_URL to your "
-        "Supabase connection string (Project Settings -> Database -> "
-        "Connect in the Supabase dashboard)."
-    )
+    if is_production(settings.app_env):
+        raise RuntimeError(
+            "DATABASE_URL is required when APP_ENV=production. "
+            "Set it to a PostgreSQL connection string."
+        )
+    settings.database_url = "sqlite:///./cropretain.db"
+
+# SQLAlchemy 2.x only understands the "postgresql://" scheme; some hosts and
+# older tooling hand out "postgres://". Same database, just the accepted name.
+if settings.database_url.startswith("postgres://"):
+    settings.database_url = "postgresql://" + settings.database_url[len("postgres://"):]
 
 _is_sqlite = settings.database_url.startswith("sqlite")
-connect_args = {"check_same_thread": False} if _is_sqlite else {}
 
-# pool_pre_ping guards against stale connections from a hosted Postgres
-# provider (e.g. Supabase) closing idle connections -- SQLAlchemy will
-# transparently reconnect instead of raising on the next query. It's a
-# no-op for SQLite (single file, no connection pool to go stale).
-engine = create_engine(
-    settings.database_url,
-    connect_args=connect_args,
-    pool_pre_ping=not _is_sqlite,
-)
+if _is_sqlite:
+    engine = create_engine(
+        settings.database_url,
+        connect_args={"check_same_thread": False},
+    )
+else:
+    # Hosted PostgreSQL (Render, Supabase) closes idle SSL connections. Earlier
+    # deployments crashed with "psycopg2.OperationalError: SSL connection has
+    # been closed unexpectedly". Defences, all standard SQLAlchemy/libpq knobs:
+    #   * pool_pre_ping  - test a pooled connection before use; reconnect if dead
+    #   * pool_recycle   - retire connections before the server/proxy idle timeout
+    #   * TCP keepalives - keep idle connections from being silently dropped
+    #   * connect_timeout - fail fast instead of hanging on an unreachable host
+    # Pool size is kept small: managed Postgres plans cap total connections.
+    engine = create_engine(
+        settings.database_url,
+        pool_pre_ping=True,
+        pool_recycle=300,
+        pool_size=5,
+        max_overflow=5,
+        pool_timeout=30,
+        connect_args={
+            "connect_timeout": 10,
+            "keepalives": 1,
+            "keepalives_idle": 30,
+            "keepalives_interval": 10,
+            "keepalives_count": 5,
+        },
+    )
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 Base = declarative_base()
@@ -236,3 +266,46 @@ def run_lightweight_migrations():
         conn.execute(text("ALTER TABLE buyer_offers ADD COLUMN IF NOT EXISTS agreed_quantity_kg DOUBLE PRECISION"))
         conn.execute(text("ALTER TABLE buyer_offers ADD COLUMN IF NOT EXISTS agreed_at TIMESTAMP"))
         conn.commit()
+
+
+# Bounded retry for transient connection failures during startup only. Hosted
+# Postgres can refuse or drop the very first connections while it wakes up or
+# a deploy overlaps. Three attempts with 1s/2s backoff, then the real error is
+# raised -- failures are never swallowed and never retried forever. SQLite
+# (local files) is never retried: a failure there is a real problem.
+INIT_MAX_ATTEMPTS = 3
+INIT_BACKOFF_SECONDS = 1.0
+
+
+def init_database(max_attempts: int = INIT_MAX_ATTEMPTS, sleep=time.sleep) -> None:
+    """The single, explicit way to create/upgrade the schema.
+
+    Nothing in this module or in app.main does this at import time; callers
+    (FastAPI startup, `python -m app.init_db`) invoke it deliberately.
+
+    * Imports app.models first so EVERY table is registered on Base.metadata
+      before create_all(); otherwise create_all() silently creates nothing.
+    * create_all() only adds missing tables; run_lightweight_migrations() only
+      adds missing columns. Neither drops, truncates or rewrites data, so it
+      is safe on an existing production database and safe to repeat.
+    """
+    from app import models  # noqa: F401  (registers all tables on Base.metadata)
+
+    attempts = 1 if _is_sqlite else max(1, max_attempts)
+    for attempt in range(1, attempts + 1):
+        try:
+            Base.metadata.create_all(bind=engine)
+            run_lightweight_migrations()
+            return
+        except (OperationalError, DBAPIError) as exc:
+            transient = isinstance(exc, OperationalError) or getattr(exc, "connection_invalidated", False)
+            if attempt >= attempts or not transient:
+                _log.error("database init failed (attempt %d/%d): %s", attempt, attempts, type(exc).__name__)
+                raise
+            delay = INIT_BACKOFF_SECONDS * (2 ** (attempt - 1))
+            _log.warning(
+                "database init attempt %d/%d failed (%s); retrying in %.1fs",
+                attempt, attempts, type(exc).__name__, delay,
+            )
+            engine.dispose()  # drop pooled connections that may be dead
+            sleep(delay)

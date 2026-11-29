@@ -1262,6 +1262,8 @@
   "transport.quote.pickedUpAt": "తీసుకోబడింది",
   "verification.badge.insufficient": "తగినంత ధృవీకరణ ఆధారం లేదు",
   "verification.badge.insufficientDesc": "ఇంకా తగినంత ధృవీకరణ ఆధారం సమర్పించబడలేదు.",
+  "verification.badge.demoSeed": "డెమో కొనుగోలుదారు (ధృవీకరించబడలేదు)",
+  "verification.badge.demoSeedDesc": "ఇది ఒక డెమో ప్రొఫైల్. దీనిని CropRetain సమీక్షించలేదు మరియు ఇది ధృవీకరించబడిన వ్యాపారాన్ని సూచించదు.",
   "verification.badge.selfDeclared": "స్వయంగా ప్రకటించబడింది",
   "verification.badge.selfDeclaredDesc": "సమాచారాన్ని కొనుగోలుదారు సమర్పించారు కానీ CropRetain ఇంకా స్వతంత్రంగా ధృవీకరించలేదు.",
   "verification.badge.platformVerified": "వేదిక ద్వారా ధృవీకరించబడింది",
