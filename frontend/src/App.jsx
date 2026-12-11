@@ -34,6 +34,8 @@ import BestOption from './pages/BestOption'
 import SoilAdvisor from './pages/SoilAdvisor'
 import Disclaimer from './pages/Disclaimer'
 import Privacy from './pages/Privacy'
+import Partners from './pages/Partners'
+import MyReputation from './pages/MyReputation'
 
 function Protected({ children, role }) {
   return (
@@ -82,6 +84,8 @@ export default function App() {
       <Route path="/arrivals" element={<Protected><ArrivalIntelligence /></Protected>} />
       <Route path="/best-option" element={<Protected><BestOption /></Protected>} />
       <Route path="/soil-advisor" element={<Protected role="farmer"><SoilAdvisor /></Protected>} />
+      <Route path="/partners" element={<Protected role="farmer"><Partners /></Protected>} />
+      <Route path="/my-reputation" element={<Protected><MyReputation /></Protected>} />
 
       <Route path="*" element={<Landing />} />
     </Routes>
