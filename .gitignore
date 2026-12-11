@@ -63,3 +63,5 @@ CropWise.code-workspace
 
 # Local-only patch files
 *.patch
+# --- Local demo-seed bookkeeping (python -m app.mock_data.seed_qos_demo) ---
+backend/.seed_qos_manifest.json

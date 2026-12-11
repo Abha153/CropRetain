@@ -14,7 +14,9 @@ Design (see IMPLEMENTATION_NOTES.md):
     request body.
 """
 import datetime as dt
-from typing import Optional, Tuple, Union
+import hashlib
+import json
+from typing import Dict, Optional, Tuple, Union
 
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
@@ -29,6 +31,14 @@ _LEGACY_TO_ROUND = {"pending": R_PENDING, "accepted": R_ACCEPTED,
                     "rejected": R_REJECTED, "withdrawn": R_WITHDRAWN}
 
 Target = Union[models.CropListing, models.Lot]
+
+# Extended deal terms carried on every round (see models.BuyerOfferRound).
+PICKUP_MODES = ("BUYER_PICKUP", "FARMER_DELIVERY", "TO_BE_AGREED")
+QUALITY_GRADES = ("A", "B", "C")
+EXTENDED_TERM_FIELDS = (
+    "quality_grade", "quality_notes", "pickup_mode", "pickup_date",
+    "delivery_location", "delivery_deadline",
+)
 
 
 def _now() -> dt.datetime:
@@ -210,6 +220,91 @@ def validate_terms(kind: str, target: Target, role: str, price: float, qty: floa
         raise HTTPException(status_code=400, detail="Offer is below the farmer's minimum acceptable price")
 
 
+# ─── extended terms (quality / pickup / delivery) ────────────────────────────
+
+def round_extended_terms(rnd: models.BuyerOfferRound) -> Dict:
+    return {f: getattr(rnd, f) for f in EXTENDED_TERM_FIELDS}
+
+
+def _clean_text(value: Optional[str], limit: int, label: str) -> Optional[str]:
+    if value is None:
+        return None
+    value = value.strip()
+    if len(value) > limit:
+        raise HTTPException(status_code=400, detail=f"{label} is too long (max {limit} characters)")
+    return value or None
+
+
+def _clean_date(value: Optional[str], label: str) -> Optional[str]:
+    if value in (None, ""):
+        return None
+    try:
+        return dt.date.fromisoformat(value).isoformat()
+    except (ValueError, TypeError):
+        raise HTTPException(status_code=400, detail=f"{label} must be a date in YYYY-MM-DD format")
+
+
+def merge_extended_terms(previous: Dict, changes: Dict) -> Dict:
+    """The answered round's extended terms overlaid with the fields the caller
+    actually sent (None == not sent, so it is inherited). Validates the result,
+    so a stored round is always internally consistent."""
+    terms = dict(previous)
+    for key in EXTENDED_TERM_FIELDS:
+        if changes.get(key) is not None:
+            terms[key] = changes[key]
+
+    grade = terms.get("quality_grade")
+    if grade is not None:
+        grade = str(grade).strip().upper()
+        if grade not in QUALITY_GRADES:
+            raise HTTPException(status_code=400, detail="Quality grade must be A, B or C")
+    terms["quality_grade"] = grade
+
+    mode = terms.get("pickup_mode")
+    if mode is not None and mode not in PICKUP_MODES:
+        raise HTTPException(status_code=400, detail=f"Pickup mode must be one of {', '.join(PICKUP_MODES)}")
+
+    terms["quality_notes"] = _clean_text(terms.get("quality_notes"), 500, "Quality notes")
+    terms["delivery_location"] = _clean_text(terms.get("delivery_location"), 200, "Delivery location")
+    terms["pickup_date"] = _clean_date(terms.get("pickup_date"), "Pickup date")
+    terms["delivery_deadline"] = _clean_date(terms.get("delivery_deadline"), "Delivery deadline")
+    if terms["pickup_date"] and terms["delivery_deadline"] and terms["delivery_deadline"] < terms["pickup_date"]:
+        raise HTTPException(status_code=400, detail="Delivery deadline can't be before the pickup date")
+    return terms
+
+
+def counter_changes_something(rnd: models.BuyerOfferRound, price: float, qty: float, extended: Dict) -> bool:
+    """A counter that restates the outstanding terms exactly is not a counter."""
+    if price != rnd.price_per_kg or qty != rnd.quantity_kg:
+        return True
+    return any(extended[f] != getattr(rnd, f) for f in EXTENDED_TERM_FIELDS)
+
+
+# ─── agreement snapshot + SHA-256 fingerprint ────────────────────────────────
+
+def agreement_terms(offer: models.BuyerOffer, rnd: models.BuyerOfferRound) -> Dict:
+    """The full agreed terms, taken from the STORED accepted round only."""
+    return {
+        "offer_id": offer.id,
+        "round_sequence": rnd.sequence,
+        "price_per_kg": rnd.price_per_kg,
+        "quantity_kg": rnd.quantity_kg,
+        "total_amount": round(rnd.price_per_kg * rnd.quantity_kg, 2),
+        **round_extended_terms(rnd),
+    }
+
+
+def terms_fingerprint(terms: Dict) -> str:
+    """SHA-256 of the canonical JSON (sorted keys, no whitespace)."""
+    canonical = json.dumps(terms, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def agreement_intact(agreement: models.OfferAgreement) -> bool:
+    """True when the stored terms still hash to the stored fingerprint."""
+    return terms_fingerprint(agreement.terms) == agreement.terms_hash
+
+
 # ─── thread-closing (reject / withdraw) ──────────────────────────────────────
 
 def _release_lot_if_idle(db: Session, offer: models.BuyerOffer, kind: str, target: Target) -> None:
@@ -330,5 +425,18 @@ def finalize_acceptance(db: Session, offer: models.BuyerOffer, rnd: models.Buyer
     db.add(models.TransactionEvent(
         transaction_id=txn.id, event_type="OFFER_ACCEPTED",
         description=f"Offer accepted by {accepted_by}. Transaction initiated.",
+        performed_by=accepted_by, performed_by_id=actor_id))
+
+    # Immutable agreement snapshot, in the SAME database transaction as the
+    # Transaction (the caller commits both together or neither).
+    terms = agreement_terms(offer, rnd)
+    fingerprint = terms_fingerprint(terms)
+    db.add(models.OfferAgreement(
+        offer_id=offer.id, transaction_id=txn.id, round_id=rnd.id,
+        farmer_id=target.farmer_id, buyer_id=offer.buyer_id, accepted_by=accepted_by,
+        terms=terms, terms_hash=fingerprint, rounds_count=len(rounds), agreed_at=now))
+    db.add(models.TransactionEvent(
+        transaction_id=txn.id, event_type="AGREEMENT_RECORDED",
+        description=f"Agreement terms recorded (SHA-256 {fingerprint[:12]}…)",
         performed_by=accepted_by, performed_by_id=actor_id))
     return txn

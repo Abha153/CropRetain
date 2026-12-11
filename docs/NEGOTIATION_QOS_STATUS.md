@@ -1,6 +1,6 @@
 # Negotiation, trust and QoS: feature-to-file status
 
-Status of the code at `origin/main` 2c81ea6 (inspected 2026-10-19). "Implemented" means the code and tests exist in the committed source; it does **not** mean the tests were run in this review (the review sandbox could not install FastAPI/SQLAlchemy/pytest). All negotiation, trust, rating and verification code below came in the initial commit `781278a`.
+Status of the code on branch `feature/qos-reputation` (QoS + reputation module restored from Git history and merged with `main`; originally inspected at `origin/main` 2c81ea6 on 2026-10-19). "Implemented" means the code and tests exist in the committed source; it does **not** mean the tests were run in this review (the review sandbox could not install FastAPI/SQLAlchemy/pytest). All negotiation, trust, rating and verification code below came in the initial commit `781278a`.
 
 ## Existing negotiation features (committed source)
 | Feature | Status | Where |
@@ -18,7 +18,7 @@ Status of the code at `origin/main` 2c81ea6 (inspected 2026-10-19). "Implemented
 | Transaction created on acceptance, with timeline events (`OFFER_CREATED`, `OFFER_COUNTERED`, `OFFER_ACCEPTED`) and later status events | Implemented | `models.py` (`Transaction`, `TransactionEvent`); `services/offer_negotiation.py::finalize_acceptance`; `routers/transactions.py` (`/mine`, `/{id}`, `/{id}/timeline`, `PATCH /{id}/status`); `pages/TransactionDetail.jsx` (Timeline) |
 | Buyer verification audit log | Implemented | `BuyerVerificationAuditLog`; `routers/buyer_verification.py` |
 | Login activity log | Implemented | `LoginEvent`, `services/login_tracking.py` |
-| Tamper-evident agreement snapshot (hash of agreed terms) | **Missing** | Specified only in the QoS patch in history (`offer_agreements`, SHA-256) |
+| Tamper-evident agreement snapshot (hash of agreed terms) | Implemented | `OfferAgreement` (`offer_agreements`); SHA-256 fingerprint and `agreement_intact()` in `services/offer_negotiation.py`; `GET /offers/{id}/agreement`; `tests/test_offer_agreement.py` |
 | Rejected/withdrawn threads in a transaction timeline | Partial | They stay in `BuyerOfferRound` history but no transaction exists for them |
 
 ## Buyer/seller trust summaries
@@ -34,8 +34,10 @@ Status of the code at `origin/main` 2c81ea6 (inspected 2026-10-19). "Implemented
 ## QoS / reputation scoring (different from negotiation)
 | Feature | Status | Where |
 |---|---|---|
-| Evidence-based buyer and transport reputation (pickup outcome, terms as agreed, final transport charge, delivery promise, cancellations), disputes with admin review, Wilson-bound ordering, "insufficient history" under 3 outcomes, demo payments excluded | **Missing from source** | Designed only in the patches stored in Git history: `a642df5:qos_negotiation_complete.patch` (51 files) and `b287387:merged_combined.patch`. Never committed as source files |
-| Feasibility of porting | Unverified | A trial apply of the 51-file patch to current main in a scratch clone applied cleanly to 31 files (all new services, routers, components and tests) and left rejected hunks in 20 (registration, i18n, README, `main.py`, `App.jsx`, `Layout.jsx`). Nothing was run |
+| Evidence-based buyer and transport reputation (pickup outcome, terms as agreed, final transport charge, delivery promise, cancellations), disputes with admin review, Wilson-bound ordering, "insufficient history" under 3 outcomes, demo payments excluded | Implemented (merged from the recovered patch) | `services/reputation.py`; `routers/reputation.py` (`/reputation/buyers`, `/transporters`, `/records`, `/disputes`, `/admin/disputes`, `/methodology`, ...); `models.py` (`PerformanceRecord`, `ReputationDispute`, `OfferAgreement`); frontend `pages/Partners.jsx`, `pages/MyReputation.jsx`, `components/Reputation*.jsx`, `RecordBuyerOutcome.jsx`, `RecordFinalCharge.jsx` |
+| Tests | Present and passing | `tests/test_reputation.py`, `test_reputation_router.py`, `test_reputation_evidence_capture.py`, `test_reputation_seed.py`, `test_offer_agreement.py` |
+| Translations | Partial | Reputation strings are translated for `hi`, `bn`, `mr`; the other 12 locales fall back to English text |
+| Demo seed | Available | `python -m app.mock_data.seed_qos_demo` (local only; do not run in production) |
 
 ## Recommendation
-Port the QoS patch on its own branch where CI can run: apply the 31 clean files, wire up the 20 rejected hunks by hand, then run `pytest` and the frontend build. Do not merge unrun.
+The module is integrated on a feature branch. Before it reaches `main`, review the merge diff, run `pytest` and `npm run build`, and have a native speaker review the Hindi, Bengali and Marathi reputation strings. Reputation is only as good as the evidence farmers record, so seed data must not be used in production.

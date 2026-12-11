@@ -61,6 +61,20 @@ def _require_latest(db: Session, offer: models.BuyerOffer, rnd: models.BuyerOffe
         raise HTTPException(status_code=409, detail="This round is no longer the current one (stale request)")
 
 
+def _agreement_payload(db: Session, offer: models.BuyerOffer):
+    """The immutable agreement snapshot (None until the offer is accepted),
+    with `intact` recomputed from the stored terms on every read."""
+    ag = db.query(models.OfferAgreement).filter(models.OfferAgreement.offer_id == offer.id).first()
+    if not ag:
+        return None
+    return {
+        "id": ag.id, "offer_id": ag.offer_id, "transaction_id": ag.transaction_id,
+        "round_id": ag.round_id, "accepted_by": ag.accepted_by, "terms": ag.terms,
+        "terms_hash": ag.terms_hash, "rounds_count": ag.rounds_count, "agreed_at": ag.agreed_at,
+        "intact": neg.agreement_intact(ag),
+    }
+
+
 def _can_act(offer, rnd, role) -> dict:
     live = offer.status == "pending" and rnd is not None and rnd.status == neg.R_PENDING
     mine = live and rnd.receiver_role == role
@@ -111,7 +125,21 @@ def get_thread(offer_id: int, current: Tuple[Participant, str] = Depends(require
         "can_act": _can_act(offer, rnd, role), "buyer": buyer, "farmer": farmer,
         "target": neg.target_summary(kind, target, include_floor=(role == "farmer")),
         "transaction_id": txn.id if txn else None,
+        "agreement": _agreement_payload(db, offer),
     }
+
+
+@router.get("/{offer_id}/agreement", response_model=schemas.OfferAgreementOut)
+def get_agreement(offer_id: int, current: Tuple[Participant, str] = Depends(require_farmer_or_buyer),
+                  db: Session = Depends(get_db)):
+    """The recorded agreement for an accepted offer -- participants only
+    (non-participants get 404, like every other offer endpoint)."""
+    user, role = current
+    offer, _kind, _target = _load(db, offer_id, user, role)
+    payload = _agreement_payload(db, offer)
+    if payload is None:
+        raise HTTPException(status_code=404, detail="No agreement has been recorded for this offer")
+    return payload
 
 
 @router.get("/{offer_id}/rounds", response_model=List[schemas.OfferRoundOut])
@@ -146,6 +174,13 @@ def counter_offer(offer_id: int, payload: schemas.OfferCounter,
                             detail=f"Negotiation round limit ({neg.MAX_ROUNDS_PER_OFFER}) reached; accept, reject or withdraw")
     qty = payload.quantity_kg if payload.quantity_kg is not None else rnd.quantity_kg
     neg.validate_terms(kind, target, role, payload.price_per_kg, qty)
+    # Extended terms: inherited from the round being answered unless the
+    # sender changed them; validated as a whole.
+    extended = neg.merge_extended_terms(
+        neg.round_extended_terms(rnd),
+        payload.model_dump(include=set(neg.EXTENDED_TERM_FIELDS)))
+    if not neg.counter_changes_something(rnd, payload.price_per_kg, qty, extended):
+        raise HTTPException(status_code=400, detail="A counter-offer must change at least one term")
 
     recv_role, recv_id = neg.other_party(offer, target, role)
     now = neg._now()
@@ -155,7 +190,7 @@ def counter_offer(offer_id: int, payload: schemas.OfferCounter,
         offer_id=offer.id, sequence=rnd.sequence + 1,
         sender_role=role, sender_id=user.id, receiver_role=recv_role, receiver_id=recv_id,
         price_per_kg=payload.price_per_kg, quantity_kg=qty,
-        message=payload.message, language=payload.language, status=neg.R_PENDING)
+        message=payload.message, language=payload.language, status=neg.R_PENDING, **extended)
     db.add(new)
     offer.offered_price_per_kg = payload.price_per_kg   # mirror of the latest round
     offer.quantity_kg = qty

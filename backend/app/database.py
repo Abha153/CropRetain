@@ -174,6 +174,23 @@ def run_lightweight_migrations():
             add_column_if_missing("payments", "gateway", "VARCHAR")
             add_column_if_missing("payments", "gateway_order_id", "VARCHAR")
             add_column_if_missing("payments", "gateway_payment_id", "VARCHAR")
+
+            # Extended negotiation terms on rounds (offer_agreements is a new
+            # table created by create_all()).
+            add_column_if_missing("buyer_offer_rounds", "quality_grade", "VARCHAR")
+            add_column_if_missing("buyer_offer_rounds", "quality_notes", "TEXT")
+            add_column_if_missing("buyer_offer_rounds", "pickup_mode", "VARCHAR")
+            add_column_if_missing("buyer_offer_rounds", "pickup_date", "VARCHAR")
+            add_column_if_missing("buyer_offer_rounds", "delivery_location", "VARCHAR")
+            add_column_if_missing("buyer_offer_rounds", "delivery_deadline", "VARCHAR")
+
+            # Reputation / QoS evidence columns (nullable, never back-filled;
+            # performance_records / reputation_disputes are new tables).
+            add_column_if_missing("transport_requests", "final_charge", "FLOAT")
+            add_column_if_missing("transport_requests", "final_charge_recorded_at", "DATETIME")
+            add_column_if_missing("transport_requests", "cancelled_by", "VARCHAR")
+            add_column_if_missing("transport_requests", "cancelled_at", "DATETIME")
+            add_column_if_missing("transport_requests", "promised_delivery_by", "VARCHAR")
         return
 
     # Postgres path: only the columns added after the Supabase migration.
@@ -265,6 +282,17 @@ def run_lightweight_migrations():
         conn.execute(text("ALTER TABLE buyer_offers ADD COLUMN IF NOT EXISTS agreed_price_per_kg DOUBLE PRECISION"))
         conn.execute(text("ALTER TABLE buyer_offers ADD COLUMN IF NOT EXISTS agreed_quantity_kg DOUBLE PRECISION"))
         conn.execute(text("ALTER TABLE buyer_offers ADD COLUMN IF NOT EXISTS agreed_at TIMESTAMP"))
+        # Extended negotiation terms on rounds (offer_agreements is created by create_all).
+        for col, ddl in (("quality_grade", "VARCHAR"), ("quality_notes", "TEXT"), ("pickup_mode", "VARCHAR"),
+                         ("pickup_date", "VARCHAR"), ("delivery_location", "VARCHAR"),
+                         ("delivery_deadline", "VARCHAR")):
+            conn.execute(text(f"ALTER TABLE buyer_offer_rounds ADD COLUMN IF NOT EXISTS {col} {ddl}"))
+        # Reputation / QoS evidence columns (nullable, never back-filled).
+        conn.execute(text("ALTER TABLE transport_requests ADD COLUMN IF NOT EXISTS final_charge DOUBLE PRECISION"))
+        conn.execute(text("ALTER TABLE transport_requests ADD COLUMN IF NOT EXISTS final_charge_recorded_at TIMESTAMP"))
+        conn.execute(text("ALTER TABLE transport_requests ADD COLUMN IF NOT EXISTS cancelled_by VARCHAR"))
+        conn.execute(text("ALTER TABLE transport_requests ADD COLUMN IF NOT EXISTS cancelled_at TIMESTAMP"))
+        conn.execute(text("ALTER TABLE transport_requests ADD COLUMN IF NOT EXISTS promised_delivery_by VARCHAR"))
         conn.commit()
 
 

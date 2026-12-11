@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { api } from '../api/client'
 import { useI18n } from '../i18n/I18nContext'
 import Badge from './Badge'
+import ReputationBadge from './ReputationBadge'
+import { useAuth } from '../context/AuthContext'
 import { formatTimestamp } from '../utils/datetime'
 
 /**
@@ -16,9 +18,51 @@ import { formatTimestamp } from '../utils/datetime'
  */
 
 const ROUND_TONE = { PENDING: 'info', COUNTERED: 'neutral', ACCEPTED: 'success', REJECTED: 'warning', WITHDRAWN: 'neutral' }
+const PICKUP_MODES = ['BUYER_PICKUP', 'FARMER_DELIVERY', 'TO_BE_AGREED']
+const GRADES = ['A', 'B', 'C']
+const inputCls = 'w-full rounded-lg border border-black/10 dark:border-white/15 bg-transparent px-2 py-1.5'
+
+// One-line summary of the extended terms a round carries (only what is set).
+function ExtendedTerms({ r, t }) {
+  const parts = []
+  if (r.quality_grade) parts.push(`${t('negotiation.counterGrade')}: ${r.quality_grade}`)
+  if (r.pickup_mode) parts.push(`${t('negotiation.counterPickupMode')}: ${t(`negotiation.pickupMode.${r.pickup_mode}`)}`)
+  if (r.pickup_date) parts.push(`${t('negotiation.counterPickupDate')}: ${r.pickup_date}`)
+  if (r.delivery_location) parts.push(`${t('negotiation.counterDeliveryLocation')}: ${r.delivery_location}`)
+  if (r.delivery_deadline) parts.push(`${t('negotiation.counterDeliveryDeadline')}: ${r.delivery_deadline}`)
+  if (!parts.length && !r.quality_notes) return null
+  return (
+    <div className="text-ink/60 dark:text-paper/60 mt-0.5">
+      {parts.join(' · ')}
+      {r.quality_notes && <div>{t('negotiation.counterQualityNotes')}: {r.quality_notes}</div>}
+    </div>
+  )
+}
+
+// The immutable agreement snapshot + SHA-256 fingerprint (server recomputes `intact` on every read).
+function AgreementRecord({ agreement, t }) {
+  const terms = agreement.terms || {}
+  return (
+    <div className="rounded-lg border border-emerald-200 dark:border-emerald-900 px-3 py-2 space-y-1" data-testid="offer-agreement">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="font-semibold">{t('negotiation.agreement.title')}</span>
+        <Badge tone={agreement.intact ? 'success' : 'warning'}>
+          {agreement.intact ? t('negotiation.agreement.intact') : t('negotiation.agreement.tampered')}
+        </Badge>
+      </div>
+      <ExtendedTerms r={terms} t={t} />
+      <div className="text-ink/60 dark:text-paper/60">
+        {t('negotiation.agreement.fingerprint')}:{' '}
+        <code className="font-mono-data break-all" title={agreement.terms_hash}>{agreement.terms_hash.slice(0, 16)}…</code>
+      </div>
+      <div className="text-ink/40 dark:text-paper/40">{t('negotiation.agreement.note')}</div>
+    </div>
+  )
+}
 
 export default function OfferNegotiation({ offerId, onChanged }) {
   const { t } = useI18n()
+  const { role } = useAuth()
   const [thread, setThread] = useState(null)
   const [loadError, setLoadError] = useState('')
   const [actionError, setActionError] = useState('')
@@ -29,6 +73,7 @@ export default function OfferNegotiation({ offerId, onChanged }) {
   const [price, setPrice] = useState('')
   const [qty, setQty] = useState('')
   const [message, setMessage] = useState('')
+  const [extra, setExtra] = useState({})   // extended terms the sender is changing (blank = keep)
   const [fieldErrors, setFieldErrors] = useState({})
 
   const load = useCallback(async () => {
@@ -53,6 +98,11 @@ export default function OfferNegotiation({ offerId, onChanged }) {
     setPrice(current ? String(current.price_per_kg) : '')
     setQty(current ? String(current.quantity_kg) : '')
     setMessage('')
+    setExtra({
+      quality_grade: current?.quality_grade || '', pickup_mode: current?.pickup_mode || '',
+      pickup_date: current?.pickup_date || '', delivery_location: current?.delivery_location || '',
+      delivery_deadline: current?.delivery_deadline || '', quality_notes: current?.quality_notes || '',
+    })
     setFieldErrors({})
     setShowCounter(true)
     setConfirm(null)
@@ -90,8 +140,10 @@ export default function OfferNegotiation({ offerId, onChanged }) {
     }
     setFieldErrors(errs)
     if (Object.keys(errs).length) return
+    // Blank extended fields are sent as null = "keep what the round already says".
+    const ext = Object.fromEntries(Object.entries(extra).map(([k, v]) => [k, (v || '').trim() || null]))
     run(() => api.counterOffer(offerId, {
-      price_per_kg: p, quantity_kg: q, message: message.trim() || null, based_on_round_id: current?.id,
+      price_per_kg: p, quantity_kg: q, message: message.trim() || null, based_on_round_id: current?.id, ...ext,
     }), 'negotiation.counterSentToast')
   }
 
@@ -128,6 +180,8 @@ export default function OfferNegotiation({ offerId, onChanged }) {
           : <Badge tone={offer.status === 'accepted' ? 'success' : 'neutral'}>{t(`offer.status.${offer.status}`)}</Badge>}
       </div>
 
+      {role === 'farmer' && offer.buyer_id && <ReputationBadge type="buyer" id={offer.buyer_id} />}
+
       {notice && <div className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 text-emerald-700 dark:text-emerald-300 rounded-lg px-3 py-2">{notice}</div>}
       {actionError && <div role="alert" className="bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 rounded-lg px-3 py-2">{actionError}</div>}
 
@@ -145,6 +199,7 @@ export default function OfferNegotiation({ offerId, onChanged }) {
                 {t('negotiation.terms', { price: r.price_per_kg, qty: Number(r.quantity_kg).toLocaleString() })}
                 <span className="text-ink/50 dark:text-paper/50"> · {t('negotiation.total', { total: Math.round(r.price_per_kg * r.quantity_kg).toLocaleString() })}</span>
               </div>
+              <ExtendedTerms r={r} t={t} />
               {r.message && <div className="text-ink/60 dark:text-paper/60 mt-0.5">“{r.message}”</div>}
               <div className="text-ink/40 dark:text-paper/40 mt-0.5">{formatTimestamp(r.created_at)}</div>
             </li>
@@ -160,6 +215,7 @@ export default function OfferNegotiation({ offerId, onChanged }) {
           {thread.transaction_id && <Link to={`/transactions/${thread.transaction_id}`} className="underline font-semibold text-forest">{t('negotiation.viewTransaction')}</Link>}
         </div>
       )}
+      {thread.agreement && <AgreementRecord agreement={thread.agreement} t={t} />}
       {!open && offer.status !== 'accepted' && <p className="text-ink/50 dark:text-paper/50">{t('negotiation.closed', { status: t(`offer.status.${offer.status}`) })}</p>}
 
       {open && !can.accept && can.withdraw && <p className="text-ink/60 dark:text-paper/60">{t('negotiation.waitingOther')}</p>}
@@ -194,6 +250,38 @@ export default function OfferNegotiation({ offerId, onChanged }) {
               {fieldErrors.qty && <span className="text-red-600">{fieldErrors.qty}</span>}
             </label>
           </div>
+          <div className="grid grid-cols-2 gap-2">
+            <label className="block">
+              <span className="block font-semibold mb-1">{t('negotiation.counterGrade')}</span>
+              <select value={extra.quality_grade || ''} onChange={e => setExtra(x => ({ ...x, quality_grade: e.target.value }))} className={inputCls}>
+                <option value="">{t('negotiation.counterGradeKeep')}</option>
+                {GRADES.map(g => <option key={g} value={g}>{g}</option>)}
+              </select>
+            </label>
+            <label className="block">
+              <span className="block font-semibold mb-1">{t('negotiation.counterPickupMode')}</span>
+              <select value={extra.pickup_mode || ''} onChange={e => setExtra(x => ({ ...x, pickup_mode: e.target.value }))} className={inputCls}>
+                <option value="">{t('negotiation.counterGradeKeep')}</option>
+                {PICKUP_MODES.map(m => <option key={m} value={m}>{t(`negotiation.pickupMode.${m}`)}</option>)}
+              </select>
+            </label>
+            <label className="block">
+              <span className="block font-semibold mb-1">{t('negotiation.counterPickupDate')}</span>
+              <input type="date" value={extra.pickup_date || ''} onChange={e => setExtra(x => ({ ...x, pickup_date: e.target.value }))} className={inputCls} />
+            </label>
+            <label className="block">
+              <span className="block font-semibold mb-1">{t('negotiation.counterDeliveryDeadline')}</span>
+              <input type="date" value={extra.delivery_deadline || ''} onChange={e => setExtra(x => ({ ...x, delivery_deadline: e.target.value }))} className={inputCls} />
+            </label>
+          </div>
+          <label className="block">
+            <span className="block font-semibold mb-1">{t('negotiation.counterDeliveryLocation')}</span>
+            <input type="text" maxLength={200} value={extra.delivery_location || ''} onChange={e => setExtra(x => ({ ...x, delivery_location: e.target.value }))} className={inputCls} />
+          </label>
+          <label className="block">
+            <span className="block font-semibold mb-1">{t('negotiation.counterQualityNotes')}</span>
+            <input type="text" maxLength={500} value={extra.quality_notes || ''} onChange={e => setExtra(x => ({ ...x, quality_notes: e.target.value }))} className={inputCls} />
+          </label>
           <label className="block">
             <span className="block font-semibold mb-1">{t('negotiation.counterMessage')}</span>
             <input type="text" maxLength={2000} value={message} onChange={e => setMessage(e.target.value)} className="w-full rounded-lg border border-black/10 dark:border-white/15 bg-transparent px-2 py-1.5" />
