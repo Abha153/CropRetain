@@ -12,7 +12,7 @@ bcrypt==4.0.1
 python-dotenv==1.2.4
 Pillow==10.4.0
 httpx==0.28.1
-pytest==8.3.3
+pytest==9.2.0
 # ML price forecast runtime (inference only; training extras are in requirements-ml.txt / requirements-train.txt).
 # scikit-learn is pinned to the version the bundled models in backend/models/ were trained with.
 numpy>=2.5.5
