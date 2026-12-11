@@ -48,7 +48,8 @@ Every price or estimate carries a data label (see [Data labels and disclaimer](#
 - 🔮 **Price forecast**: a statistical trend model plus an optional ML 7-day forecast with an 80% uncertainty band.
 - 🤖 **AI advisor and Ask Assistant**: sell/hold recommendations and a natural-language assistant (intent detection, crop and location terms).
 - 🧮 **Profit calculator** and **Best Option** finder that weighs price, distance and transport cost.
-- 🤝 **Offers and negotiation**: multi-round buyer offers, with a full audit trail.
+- 🤝 **Offers and negotiation**: multi-round buyer offers, with a full audit trail. Each round carries the complete terms (price, quantity, quality grade/notes, pickup mode and date, delivery location and deadline); accepting writes an immutable agreement snapshot with a SHA-256 fingerprint in the same database transaction as the `Transaction`, plus an `AGREEMENT_RECORDED` timeline event. It records what was agreed; it does not enforce delivery or payment.
+- 🛡️ **Partner reputation / QoS** (`/reputation`, `/partners`, `/my-reputation`): evidence-based profiles for buyers and transport agencies, computed only from recorded trips, transactions, farmer-recorded outcomes and complaints. See [docs/QOS_REPUTATION.md](docs/QOS_REPUTATION.md).
 - 🚚 **Transport**: request quotes, negotiate with transporters, shared-load plans (FarmPool), trip reviews.
 - 🏬 **Storage**: find storage facilities and book them.
 - 👥 **Group selling / FarmPool**: pool produce with other farmers for better rates.
@@ -260,7 +261,7 @@ CropRetain is a hackathon-stage product, and it says so in the code. Please be a
 - **Live data depends on API keys.** Without them the app runs on a seeded demo dataset, clearly labelled.
 - **ML forecast needs trained artifacts** and recent price history; otherwise it reports unavailability.
 - **Soil Advisor is a rule check, not soil detection.** It covers 6 of 10 catalogue crops (only those with cited sources), mostly uses guidance that is not specific to Chhattisgarh, and takes soil values the farmer enters. Soil Health Card values are classified but not matched to crops or fertiliser doses. No photo or sensor analysis. See [`docs/SOIL_ADVISOR.md`](docs/SOIL_ADVISOR.md).
-- **QoS / reputation scoring is not part of the running app.** Multi-round negotiation, audit timeline, ratings and the trust-summary API are implemented (see [`docs/NEGOTIATION_QOS_STATUS.md`](docs/NEGOTIATION_QOS_STATUS.md)); the evidence-based QoS/reputation module exists only as a patch in Git history (commits `a642df5`, `b287387`) and was never committed as source.
+- **Reputation is only as good as what gets recorded.** Buyer pickup/terms outcomes and a trip's final charge exist only after a farmer records them; indicators with no evidence read "not recorded", and partners with fewer than 3 completed outcomes are labelled "Insufficient history". Partners can contest any single item, but an admin decides, so it is not an automated truth source.
 - **Demo data is not verified data.** Seeded buyers and records are demonstrations; a seeded demo "verification" is shown as *Demo buyer (not verified)* in the buyer badge. The separate trust summary endpoint still counts a seeded demo record as verified, so do not seed demo data in production.
 - **New disclaimer, privacy and demo-label text exists in English and Hindi only.** The Hindi was drafted by an AI assistant and needs native-speaker review; the other 13 languages fall back to English for these strings.
 

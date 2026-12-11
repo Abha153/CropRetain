@@ -5,6 +5,7 @@ import { useI18n } from '../i18n/I18nContext'
 import Badge from '../components/Badge'
 import LoadingSpinner from '../components/LoadingSpinner'
 import VerificationBadge from '../components/VerificationBadge'
+import ReputationBadge from '../components/ReputationBadge'
 import OfferNegotiation from '../components/OfferNegotiation'
 
 const CROPS = [
@@ -247,6 +248,7 @@ function LotCard({ lot, mine, onCancelled, onOfferAccepted }) {
                   {m.location} · ₹{m.estimated_price_per_kg}/kg est.
                   {m.matched_demand_id && ` · ${t('lots.activeDemand')}`}
                 </div>
+                <ReputationBadge type="buyer" id={m.buyer_id} className="mt-1" />
                 {m.score_breakdown && (
                   <div className="grid grid-cols-4 gap-1 mt-1 text-ink/40 dark:text-paper/40">
                     {Object.entries(m.score_breakdown).slice(0, 4).map(([k, v]) => (

@@ -22,6 +22,7 @@ from app.routers import trust
 from app.routers import price_forecast_ml
 from app.routers import past_prices
 from app.routers import soil
+from app.routers import reputation
 
 # NOTE: no database work happens at import time. The schema is created and
 # migrated in on_startup() via init_database(), so importing this module (tests,
@@ -163,5 +164,6 @@ app.include_router(transport_negotiation.router)
 app.include_router(ratings.router)
 app.include_router(trip_reviews.router)
 app.include_router(trust.router)
+app.include_router(reputation.router)
 app.include_router(weather.router)
 app.include_router(soil.router)
