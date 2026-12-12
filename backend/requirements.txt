@@ -6,16 +6,16 @@ pydantic==2.9.2
 pydantic-settings==2.5.2
 email-validator==2.4.0
 python-jose[cryptography]==3.3.0
-passlib[bcrypt]==1.7.4
+passlib[bcrypt]==1.9.5
 python-multipart==0.0.9
 bcrypt==4.0.1
 python-dotenv==1.2.4
 Pillow==10.4.0
-httpx==0.28.1
-pytest==8.3.3
+httpx==0.29.0
+pytest==9.2.0
 # ML price forecast runtime (inference only; training extras are in requirements-ml.txt / requirements-train.txt).
 # scikit-learn is pinned to the version the bundled models in backend/models/ were trained with.
 numpy>=2.5.5
-pandas>=3.1.1
+pandas>=3.1.2
 scikit-learn==1.9.1
 joblib>=1.3

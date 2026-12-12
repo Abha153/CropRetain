@@ -265,6 +265,14 @@ class OfferCounter(BaseModel):
     language: str = "en"
     # Optional stale-request guard: the round the client believed was current.
     based_on_round_id: Optional[int] = None
+    # Optional extended terms. Omitted (None) == inherit from the round being
+    # answered; validated server-side (see services.offer_negotiation).
+    quality_grade: Optional[str] = Field(None, max_length=5)
+    quality_notes: Optional[str] = Field(None, max_length=600)
+    pickup_mode: Optional[str] = Field(None, max_length=30)
+    pickup_date: Optional[str] = Field(None, max_length=10)
+    delivery_location: Optional[str] = Field(None, max_length=250)
+    delivery_deadline: Optional[str] = Field(None, max_length=10)
 
 
 class OfferRoundOut(BaseModel):
@@ -283,11 +291,33 @@ class OfferRoundOut(BaseModel):
     status: str
     created_at: dt.datetime
     responded_at: Optional[dt.datetime] = None
+    quality_grade: Optional[str] = None
+    quality_notes: Optional[str] = None
+    pickup_mode: Optional[str] = None
+    pickup_date: Optional[str] = None
+    delivery_location: Optional[str] = None
+    delivery_deadline: Optional[str] = None
+
+
+class OfferAgreementOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    offer_id: int
+    transaction_id: Optional[int] = None
+    round_id: int
+    accepted_by: str
+    terms: dict
+    terms_hash: str
+    rounds_count: int
+    agreed_at: dt.datetime
+    # Recomputed on read: True while the stored terms still match terms_hash.
+    intact: bool = True
 
 
 class OfferThreadOut(BaseModel):
     offer: OfferOut
     rounds: List[OfferRoundOut]
+    agreement: Optional[OfferAgreementOut] = None
     awaiting_role: Optional[str] = None
     can_act: dict
     buyer: Optional[BuyerPublicOut] = None

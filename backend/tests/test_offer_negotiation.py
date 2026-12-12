@@ -121,7 +121,7 @@ def test_legacy_accept_never_countered_unchanged(deal):
     db.refresh(deal["listing"])
     assert deal["listing"].quantity_kg == 60 and deal["listing"].status == "active"
     ev = [e.event_type for e in db.query(models.TransactionEvent).order_by(models.TransactionEvent.id)]
-    assert ev == ["OFFER_CREATED", "OFFER_ACCEPTED"]
+    assert ev == ["OFFER_CREATED", "OFFER_ACCEPTED", "AGREEMENT_RECORDED"]
 
 
 def test_legacy_reject_and_lot_release(env):
@@ -167,7 +167,7 @@ def test_full_multi_round_flow_final_price_is_accepted_round(deal):
     assert [r["status"] for r in rs] == ["COUNTERED", "COUNTERED", "ACCEPTED"]
     assert [r["price_per_kg"] for r in rs] == [24, 27, 25.5]       # history never lost
     types = [e.event_type for e in db.query(models.TransactionEvent).order_by(models.TransactionEvent.id)]
-    assert types == ["OFFER_CREATED", "OFFER_COUNTERED", "OFFER_ACCEPTED"] or sorted(types) == sorted(["OFFER_CREATED", "OFFER_COUNTERED", "OFFER_ACCEPTED"])
+    assert types == ["OFFER_CREATED", "OFFER_COUNTERED", "OFFER_ACCEPTED", "AGREEMENT_RECORDED"] or sorted(types) == sorted(["OFFER_CREATED", "OFFER_COUNTERED", "OFFER_ACCEPTED", "AGREEMENT_RECORDED"])
     tl = c.get(f"/transactions/{txn.id}/timeline", headers=deal["fh"]).json()["timeline"]
     assert [e["event_type"] for e in tl].count("OFFER_COUNTERED") == 1
 
