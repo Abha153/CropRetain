@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { NavLink, useNavigate } from 'react-router-dom'
+import { Link, NavLink, useNavigate } from 'react-router-dom'
 import {
   Home, Target, BarChart3, Package, TrendingUp, Store, ShoppingCart, Boxes,
   Briefcase, Calculator, Truck, Users, Warehouse, Handshake, Bot,
@@ -181,6 +181,9 @@ export default function Layout({ children }) {
               <div className="text-xs text-paper/50 truncate">{user?.email}</div>
             </div>
           </div>
+          <Link to="/security" onClick={() => setOpen(false)} className="block text-center text-xs text-paper/70 hover:text-paper underline mb-2">
+            {t('security.title')}
+          </Link>
           <button onClick={handleLogout} title={t('logout')} className="w-full flex items-center justify-center gap-2 text-sm bg-white/9 hover:bg-white/14 rounded-xl py-2.5 transition-colors border border-white/10">
             <LogOut size={15} />
             <span className="md:hidden lg:inline">{t('logout')}</span>

@@ -50,6 +50,11 @@ async function request(path, { method = 'GET', body, auth = false, form = false,
       const errJson = await res.json()
       detail = errJson.detail || detail
     } catch (e) {}
+    // A rejected stored session (expired or revoked) signs this browser out.
+    if (res.status === 401 && auth && !token && getToken()) {
+      ;['cropretain_token', 'cropretain_role', 'cropretain_user'].forEach(k => localStorage.removeItem(k))
+      window.location.assign('/login')
+    }
     const err = new Error(detail)
     err.status = res.status   // lets callers distinguish e.g. 409 stale-round conflicts
     throw err
@@ -205,6 +210,17 @@ export const api = {
     if (q) params.set('q', q)
     const qs = params.toString()
     return request(`/admin/users${qs ? `?${qs}` : ''}`, { auth: true, token: adminToken })
+  },
+  // Sessions and login monitoring
+  logout: (token) => request('/auth/logout', { method: 'POST', auth: true, token }),
+  mySessions: () => request('/auth/sessions', { auth: true }),
+  revokeSession: (id) => request(`/auth/sessions/${id}`, { method: 'DELETE', auth: true }),
+  revokeOtherSessions: () => request('/auth/sessions/revoke-others', { method: 'POST', auth: true }),
+  myLoginHistory: (page) => request(`/auth/login-history?page=${page}`, { auth: true }),
+  adminLoginStats: (token) => request('/admin/login-stats', { auth: true, token }),
+  adminLoginEvents: (token, filters) => {
+    const params = new URLSearchParams(Object.entries(filters).filter(([, v]) => v !== ''))
+    return request(`/admin/login-events?${params}`, { auth: true, token })
   },
   adminLogin: (username, password) => {
     const form = new URLSearchParams()
