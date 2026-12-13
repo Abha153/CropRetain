@@ -98,6 +98,19 @@ def _backfill_offer_rounds():
         db.close()
 
 
+def _prune_security_records():
+    from app.database import SessionLocal
+    from app.services.security_audit import prune
+    db = SessionLocal()
+    try:
+        prune(db)
+    except Exception:
+        db.rollback()
+        logger.exception("startup: security-record pruning failed")
+    finally:
+        db.close()
+
+
 @app.on_event("startup")
 def on_startup():
     t0 = time.monotonic()
@@ -112,6 +125,7 @@ def on_startup():
     else:
         logger.info("startup: APP_ENV=%s -- automatic demo seeding is disabled", settings.app_env)
     _backfill_offer_rounds()
+    _prune_security_records()
 
 
 @app.get("/")

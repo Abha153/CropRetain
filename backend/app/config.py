@@ -79,6 +79,24 @@ class Settings(BaseSettings):
     razorpay_webhook_secret: str = ""
     razorpay_api_base: str = "https://api.razorpay.com/v1"
 
+    # Login protection and monitoring
+    login_window_minutes: int = 15
+    login_max_failures: int = 5          # per IP + account
+    login_ip_max_failures: int = 100     # per IP, all accounts
+    register_max_per_hour: int = 30      # per IP
+    login_audit_retention_days: int = 180
+    # Reverse proxies in front of the API (Render: 1). 0 ignores X-Forwarded-For.
+    trusted_proxy_hops: int = 0
+
+    # Email alerts. Disabled unless SMTP_HOST and SMTP_FROM are set.
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: str = ""
+    smtp_from: str = ""
+    security_alert_email: str = ""       # operator: admin logins, attacks
+    login_alerts: str = "all"            # all | new_device | off
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     @property

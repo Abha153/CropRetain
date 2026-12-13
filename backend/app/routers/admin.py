@@ -2,12 +2,14 @@ import datetime as dt
 import time
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app import models
 from app.auth_utils import require_admin
+from app.services import security_audit as audit
 from app.mock_data.locations import nearest_markets
 from app.routers.market import _compare_markets_core
 from app.services.transport_optimizer import shared_transport_plan
@@ -302,3 +304,92 @@ def list_users(
 
     rows.sort(key=lambda r: r["last_login"] or "", reverse=True)
     return {"users": rows[:limit], "as_of": _iso(now)}
+
+
+# ---------------------------------------------------------------------------
+# Login monitoring (admin only)
+# ---------------------------------------------------------------------------
+
+_ACCOUNT_MODELS = (("farmer", models.Farmer, "name"), ("buyer", models.Buyer, "company_name"),
+                   ("transporter", models.Transporter, "name"))
+
+
+def _with_names(db: Session, rows) -> list:
+    names = {}
+    for role, model, attr in _ACCOUNT_MODELS:
+        ids = {r.user_id for r in rows if r.role == role and r.user_id}
+        if ids:
+            for u in db.query(model).filter(model.id.in_(ids)):
+                names[(role, u.id)] = (getattr(u, attr), u.email)
+    out = []
+    for r in rows:
+        name, email = names.get((r.role, r.user_id), (None, None))
+        out.append({**audit.event_out(r), "name": name, "email": email})
+    return out
+
+
+@router.get("/login-events")
+def login_events(
+    role: Optional[str] = None, event: Optional[str] = None, success: Optional[bool] = None,
+    suspicious: Optional[bool] = None, search: Optional[str] = Query(None, max_length=100),
+    date_from: Optional[dt.date] = None, date_to: Optional[dt.date] = None,
+    page: int = Query(1, ge=1), page_size: int = Query(25, ge=1, le=100),
+    db: Session = Depends(get_db), _admin=Depends(require_admin),
+):
+    A = models.LoginAudit
+    q = db.query(A)
+    for column, value in ((A.role, role), (A.event, event), (A.success, success), (A.suspicious, suspicious)):
+        if value is not None and value != "":
+            q = q.filter(column == value)
+    if date_from:
+        q = q.filter(A.created_at >= dt.datetime.combine(date_from, dt.time.min))
+    if date_to:
+        q = q.filter(A.created_at < dt.datetime.combine(date_to, dt.time.min) + dt.timedelta(days=1))
+    if search:
+        term = search.strip()
+        matches = [A.ip.contains(term, autoescape=True), A.user_agent.icontains(term, autoescape=True)]
+        for r, model, attr in _ACCOUNT_MODELS:
+            ids = db.query(model.id).filter(or_(model.email.icontains(term, autoescape=True),
+                                                getattr(model, attr).icontains(term, autoescape=True)))
+            matches.append((A.role == r) & A.user_id.in_(ids))
+        q = q.filter(or_(*matches))
+    rows = q.order_by(A.id.desc()).offset((page - 1) * page_size).limit(page_size).all()
+    return {"total": q.count(), "page": page, "page_size": page_size, "items": _with_names(db, rows)}
+
+
+@router.get("/login-stats")
+def login_stats(days: int = Query(7, ge=1, le=90), db: Session = Depends(get_db),
+                _admin=Depends(require_admin)):
+    A = models.LoginAudit
+    q = db.query(A).filter(A.created_at >= dt.datetime.utcnow() - dt.timedelta(days=days))
+    counts = dict(q.with_entities(A.event, func.count()).group_by(A.event).all())
+    users = q.filter(A.success.is_(True), A.user_id.isnot(None)).with_entities(A.role, A.user_id).distinct()
+    return {
+        "days": days,
+        "successful_logins": counts.get("login", 0),
+        "failed_logins": counts.get("login_failed", 0),
+        "blocked_attempts": counts.get("login_blocked", 0),
+        "new_device_logins": q.filter(A.new_device.is_(True)).count(),
+        "suspicious_events": q.filter(A.suspicious.is_(True)).count(),
+        "unique_users": users.count(),
+        "active_sessions": audit.live_sessions(db).count(),
+    }
+
+
+@router.delete("/sessions/{session_id}")
+def admin_revoke_session(session_id: str, request: Request, db: Session = Depends(get_db),
+                         _admin=Depends(require_admin)):
+    session = db.get(models.UserSession, session_id)
+    if not session or not audit.revoke(db, request, session.id, session.role, session.user_id):
+        raise HTTPException(status_code=404, detail="Session not found")
+    return {"revoked": True}
+
+
+@router.get("/sessions")
+def admin_sessions(page: int = Query(1, ge=1), page_size: int = Query(25, ge=1, le=100),
+                   db: Session = Depends(get_db), admin=Depends(require_admin)):
+    q = audit.live_sessions(db)
+    rows = (q.order_by(models.UserSession.last_seen_at.desc())
+            .offset((page - 1) * page_size).limit(page_size))
+    return {"total": q.count(), "page": page, "page_size": page_size,
+            "items": [{**audit.session_out(s), "role": s.role, "user_id": s.user_id} for s in rows]}
