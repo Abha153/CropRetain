@@ -6,7 +6,7 @@ from app.config import settings, logger
 from app.database import engine, init_database
 from sqlalchemy import text
 from app.seed_data import seed, ensure_demo_buyer_verification_records
-from app.demo_policy import auto_seed_allowed
+from app.demo_policy import auto_seed_allowed, is_production
 from app.routers import (
     auth, farmers, buyers, listings, offers, market, advisor,
     forecast, matching, logistics, profit, group_selling, notifications,
@@ -31,7 +31,24 @@ app = FastAPI(
     title=settings.app_name,
     description="CropRetain API -- Smart Markets. Better Prices. Stronger Farmers.",
     version="1.0.0",
+    # Interactive API docs are a development aid, not exposed in production.
+    docs_url=None if is_production(settings.app_env) else "/docs",
+    redoc_url=None if is_production(settings.app_env) else "/redoc",
+    openapi_url=None if is_production(settings.app_env) else "/openapi.json",
 )
+
+
+@app.middleware("http")
+async def _security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    if request.url.path.startswith(("/auth", "/admin")):
+        response.headers["Cache-Control"] = "no-store"
+    if is_production(settings.app_env):
+        response.headers["Strict-Transport-Security"] = "max-age=31536000"
+    return response
 
 app.add_middleware(
     CORSMiddleware,

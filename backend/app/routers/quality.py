@@ -17,7 +17,9 @@ async def analyze_quality_image(crop: str = Form(...), image: UploadFile = File(
     if crop not in CROP_BY_NAME:
         raise HTTPException(status_code=404, detail="Unknown crop")
 
-    content = await image.read()
+    from app.services.quality_grading import MAX_IMAGE_BYTES
+    # Never buffer more than one byte past the limit.
+    content = await image.read(MAX_IMAGE_BYTES + 1)
     try:
         from app.services.quality_grading import validate_upload
         validate_upload(image.content_type, len(content))

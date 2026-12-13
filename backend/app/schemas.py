@@ -1,7 +1,7 @@
 import datetime as dt
-from typing import Optional, List, Any
+from typing import Optional, List, Any, Annotated
 
-from pydantic import BaseModel, EmailStr, ConfigDict, Field
+from pydantic import BaseModel, EmailStr, ConfigDict, Field, AfterValidator
 
 
 # ---------- Auth ----------
@@ -13,10 +13,21 @@ class Token(BaseModel):
     user: dict
 
 
+def _check_password(value: str) -> str:
+    if len(value) < 8:
+        raise ValueError("Password must be at least 8 characters")
+    if len(value.encode("utf-8")) > 72:
+        raise ValueError("Password must be at most 72 bytes")  # bcrypt ignores the rest
+    return value
+
+
+NewPassword = Annotated[str, AfterValidator(_check_password)]
+
+
 class FarmerRegister(BaseModel):
     name: str
     email: EmailStr
-    password: str
+    password: NewPassword
     phone: Optional[str] = ""
     location: str
     latitude: float = 0.0
@@ -28,7 +39,7 @@ class FarmerRegister(BaseModel):
 class BuyerRegister(BaseModel):
     company_name: str
     email: EmailStr
-    password: str
+    password: NewPassword
     phone: Optional[str] = ""
     location: str
     latitude: float = 0.0
@@ -674,7 +685,7 @@ class TransportStatusUpdate(BaseModel):
 class TransporterRegister(BaseModel):
     name: str
     email: EmailStr
-    password: str = Field(..., min_length=6)
+    password: NewPassword
     phone: str = ""
     business_name: Optional[str] = None
     service_area: Optional[str] = None
