@@ -2,4 +2,4 @@
 # Training compares HistGradientBoosting against CatBoost on identical features/splits;
 # if catboost is missing the trainer skips that challenger and says so.
 -r requirements-ml.txt
-catboost>=1.2
+catboost>=1.2.10
