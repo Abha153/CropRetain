@@ -4,7 +4,7 @@ import { useI18n } from '../i18n/I18nContext'
 
 /** Plain-language privacy notice. Public. Describes what the app actually
  *  stores today; it is not a substitute for a legally reviewed policy. */
-const SECTIONS = ['collect', 'passwords', 'logins', 'security', 'soil', 'sharing', 'demo', 'rights']
+const SECTIONS = ['collect', 'passwords', 'logins', 'security', 'ai', 'soil', 'sharing', 'demo', 'rights']
 
 export default function Privacy() {
   const { t } = useI18n()

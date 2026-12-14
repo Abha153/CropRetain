@@ -35,7 +35,10 @@ uses -- never a second copy of the calculation:
   BUYER_SEARCH                               -> real BuyerDemand rows (models.BuyerDemand)
   WEATHER                                    -> weather_service.get_weather
 """
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
+
+from app.services import gemini_advisor
+from app.services.security_audit import client_ip
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -81,7 +84,7 @@ def assistant_languages():
 
 
 @router.post("/ask")
-def ask(payload: schemas.AssistantAsk, db: Session = Depends(get_db)):
+def ask(payload: schemas.AssistantAsk, db: Session = Depends(get_db), request: Request = None):
     language = payload.language if payload.language else "en"
     native = language in FULLY_SUPPORTED
     effective_language = language if native else "en"
@@ -109,6 +112,12 @@ def ask(payload: schemas.AssistantAsk, db: Session = Depends(get_db)):
         if not native:
             return text + " (Full understanding for this language is still limited -- English/Hindi work best.)"
         return text
+
+    # --- Optional AI fallback, only for questions the rules cannot answer. ---
+    if intent in (NEEDS_CLARIFICATION, GENERAL_AGRICULTURE_QUERY):
+        ai_answer = gemini_advisor.ask(payload.question, language, client_ip(request) if request else "local")
+        if ai_answer:
+            return {**base_response, "answer": ai_answer, "native_response": True, "ai_generated": True}
 
     # --- Ambiguous / unmatched question: ask, never guess an intent. ---
     if intent == NEEDS_CLARIFICATION:

@@ -1798,5 +1798,7 @@
   "security.event.logout": "Logout",
   "security.event.session_revoked": "Session revoked",
   "privacy.security.title": "Security records",
-  "privacy.security.body": "To protect accounts we record sign-ins, failed attempts and sign-outs with the time, IP address and browser/device. Administrators can see these records, and you can see your own. Passwords and access tokens are never recorded. Records are deleted after a retention period set by the operator (180 days by default)."
+  "privacy.security.body": "To protect accounts we record sign-ins, failed attempts and sign-outs with the time, IP address and browser/device. Administrators can see these records, and you can see your own. Passwords and access tokens are never recorded. Records are deleted after a retention period set by the operator (180 days by default).",
+  "privacy.ai.title": "AI assistant",
+  "privacy.ai.body": "If the operator has enabled it, a farming question the assistant cannot answer itself is sent to Google's Gemini service. Only the question text and language are sent. Do not include personal details in questions."
 }

@@ -97,6 +97,12 @@ class Settings(BaseSettings):
     security_alert_email: str = ""       # operator: admin logins, attacks
     login_alerts: str = "all"            # all | new_device | off
 
+    # Optional AI fallback for the assistant. Disabled while the key is empty.
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-3.6-flash"
+    gemini_per_ip_hourly: int = 20
+    gemini_hourly: int = 200
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     @property
