@@ -55,7 +55,7 @@ Every price or estimate carries a data label (see [Data labels and disclaimer](#
 - 👥 **Group selling / FarmPool**: pool produce with other farmers for better rates.
 - 📦 **Lots**, **quality grading** from an uploaded photo, **receipts**, **payments tracking**, **grievances**.
 - ☁️ **Weather** cards and **arrival intelligence** for mandis.
-- 🌱 **Soil Advisor**: screens Paddy, Soybean and Chana against pH, soil texture and season using cited published guidance, explains each check, and shows the estimated net return at nearby markets via the existing market-comparison logic. See [docs/SOIL_ADVISOR.md](docs/SOIL_ADVISOR.md).
+- 🌱 **Soil Advisor**: screens all 10 catalogue crops (Paddy, Soybean, Chana, Maize, Wheat, Groundnut, Sugarcane, Tomato, Potato, Onion) against pH, soil texture and season using cited published guidance, explains each check, and shows the estimated net return at nearby markets via the existing market-comparison logic. See [docs/SOIL_ADVISOR.md](docs/SOIL_ADVISOR.md).
 
 **For buyers**
 - Post demands, make and negotiate offers, get verified (verification badge, audit log), and view trust summaries.

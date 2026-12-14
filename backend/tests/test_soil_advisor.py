@@ -64,13 +64,21 @@ def test_loam_kharif_ph_6_5_favours_soybean_over_chana():
     assert crops["Soybean"]["checks_passed"] == 3 == crops["Soybean"]["checks_assessed"]
     # chana: pH 6.5 and loam fit, but season kharif is not rabi
     assert crops["Chana (Gram)"]["checks_passed"] == 2
-    assert res["ranked"][0]["crop"] == "Soybean"
+    # Soybean is in the top tier (every assessed check matched). Other crops
+    # (e.g. Maize, Onion) can tie with it; ties break alphabetically, so the
+    # test must not assume Soybean is literally first.
+    top_tier = [r["crop"] for r in res["ranked"] if r["checks_passed"] == r["checks_assessed"]]
+    assert "Soybean" in top_tier and "Chana (Gram)" not in top_tier
+    shares = [r["checks_passed"] / r["checks_assessed"] for r in res["ranked"]]
+    assert shares == sorted(shares, reverse=True)      # best match first
 
 
 def test_rabi_flips_ranking_to_chana():
     res = soil_advisor.evaluate_all(soil_ph=7.0, soil_texture="loam", season="rabi", irrigation=None)
-    assert res["ranked"][0]["crop"] == "Chana (Gram)"
-    assert _by_crop(res)["Chana (Gram)"]["checks_passed"] == 3
+    chana = _by_crop(res)["Chana (Gram)"]
+    assert chana["checks_passed"] == chana["checks_assessed"] == 3
+    # Wheat and Maize are also rabi-capable here, so Chana ties rather than leads.
+    assert _by_crop(res)["Soybean"]["checks_passed"] < 3     # kharif-only crop
 
 
 def test_ph_outside_every_cited_range_is_a_mismatch_with_reported_ranges():
@@ -182,7 +190,8 @@ def test_pydantic_bounds(client, payload):
 def test_without_money_inputs_financial_is_unavailable_not_invented(client):
     body = client.post("/soil/advise", json={"soil_ph": 6.5, "soil_texture": "loam", "season": "kharif"}).json()
     assert body["data_quality"] == "ESTIMATED"
-    assert body["recommendations"][0]["crop"] == "Soybean"
+    recs = {r["crop"]: r for r in body["recommendations"]}
+    assert recs["Soybean"]["checks_passed"] == recs["Soybean"]["checks_assessed"]
     for rec in body["recommendations"]:
         assert rec["financial"] == {
             "data_quality": "UNAVAILABLE", "available": False,
@@ -267,3 +276,94 @@ def test_soil_test_values_do_not_change_crop_checks(client):
 @pytest.mark.parametrize("payload", [{"ec": -1}, {"nitrogen": 20000}, {"organic_carbon": 101}])
 def test_advise_soil_test_bounds(client, payload):
     assert client.post("/soil/advise", json={"soil_ph": 6.0, **payload}).status_code == 422
+
+
+# ------------------------------------------------ crop coverage (all 10) ----
+
+def test_every_catalogue_crop_has_cited_rules():
+    """The Soil Advisor now covers the whole catalogue; a crop added to the
+    catalogue without rules must fail this test instead of silently showing
+    as UNAVAILABLE forever."""
+    assert set(CROP_RULES) == set(crop_names())
+
+
+def test_rule_values_are_well_formed():
+    from app.services.soil_crop_rules import SEASONS, TEXTURE_CLASSES
+    for crop, rules in CROP_RULES.items():
+        assert rules["ph"] or rules["texture"] or rules["season"], crop   # something assessable
+        for c in rules["ph"]:
+            assert 3.0 <= c["min"] < c["max"] <= 10.0, (crop, c)
+        for c in rules["texture"]:
+            assert c["classes"] and set(c["classes"]) <= set(TEXTURE_CLASSES), (crop, c)
+            assert isinstance(c["interpreted"], bool), (crop, c)
+        for c in rules["season"]:
+            assert c["seasons"] and set(c["seasons"]) <= set(SEASONS), (crop, c)
+        for w in rules["water"]:
+            assert w["text"] and w["code"] and set(w["applies_to"]) <= {"rainfed", "limited", "assured"}
+
+
+def test_every_source_is_used_and_has_scope():
+    used = {c["source"] for rules in CROP_RULES.values()
+            for g in ("ph", "texture", "season", "water") for c in rules[g]}
+    assert used == set(SOURCES), (used ^ set(SOURCES))
+    for sid, src in SOURCES.items():
+        assert src["title"] and src["publisher"] and src["region_scope"], sid
+
+
+def test_every_water_note_has_an_english_translation_key():
+    """The UI renders notes through t('soil.note.<code>'); a missing key would
+    show the raw key to farmers."""
+    import json
+    en_path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+                           "frontend", "src", "i18n", "translations", "en.json")
+    en = json.load(open(en_path, encoding="utf-8"))
+    for crop, rules in CROP_RULES.items():
+        for w in rules["water"]:
+            assert f"soil.note.{w['code']}" in en, (crop, w["code"])
+            for param in w["params"]:
+                assert "{{" + param + "}}" in en[f"soil.note.{w['code']}"], (w["code"], param)
+
+
+def test_tomato_sources_disagree_about_ph_6_2():
+    r = soil_advisor.evaluate_crop("Tomato", soil_ph=6.2, soil_texture=None, season=None, irrigation=None)
+    ph = r["checks"][0]
+    assert ph["status"] == "match" and ph["sources_disagree"] is True
+    within = {x["source"]: x["within"] for x in ph["ranges"]}
+    assert within == {"tnau_tomato_hort": False, "tnau_tomato_organic": True, "nhb_tomato": True}
+    assert {"code": "PH_SOURCES_DISAGREE"} in r["warnings"]
+
+
+def test_crops_without_a_season_rule_say_so_instead_of_guessing():
+    for crop in ("Paddy (Rice)", "Tomato", "Sugarcane"):
+        r = soil_advisor.evaluate_crop(crop, soil_ph=6.2, soil_texture="loam", season="kharif", irrigation=None)
+        assert "season" in r["not_assessed_factors"], crop
+        assert all(c["factor"] != "season" for c in r["checks"]), crop
+
+
+def test_wheat_is_rabi_only_and_maize_runs_all_seasons():
+    wheat = {s: soil_advisor.evaluate_crop("Wheat", soil_ph=6.5, soil_texture="loam", season=s, irrigation=None)
+             for s in ("kharif", "rabi", "zaid")}
+    assert [wheat[s]["checks_passed"] for s in ("kharif", "rabi", "zaid")] == [2, 3, 2]
+    maize = [soil_advisor.evaluate_crop("Maize", soil_ph=6.5, soil_texture="loam", season=s, irrigation=None)
+             ["checks_passed"] for s in ("kharif", "rabi", "zaid")]
+    assert maize == [3, 3, 3]
+
+
+def test_unlisted_ph_is_a_mismatch_with_the_reported_ranges_for_new_crops():
+    # Potato: both cited ranges are acidic; pH 7.8 is outside both.
+    r = soil_advisor.evaluate_crop("Potato", soil_ph=7.8, soil_texture=None, season=None, irrigation=None)
+    assert r["checks"][0]["status"] == "mismatch"
+    assert not any(x["within"] for x in r["checks"][0]["ranges"])
+
+
+def test_new_crop_water_notes_follow_irrigation_level():
+    for crop in ("Maize", "Wheat", "Sugarcane", "Tomato"):
+        rainfed = soil_advisor.evaluate_crop(crop, soil_ph=6.5, soil_texture=None, season=None, irrigation="rainfed")
+        assured = soil_advisor.evaluate_crop(crop, soil_ph=6.5, soil_texture=None, season=None, irrigation="assured")
+        assert rainfed["notes"] and not assured["notes"], crop
+
+
+def test_all_ten_crops_are_ranked_and_none_unavailable_for_a_full_input():
+    res = soil_advisor.evaluate_all(soil_ph=6.5, soil_texture="loam", season="rabi", irrigation=None)
+    assert {r["crop"] for r in res["ranked"]} == set(crop_names())
+    assert res["unavailable"] == []
