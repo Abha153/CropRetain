@@ -925,3 +925,41 @@ class ReputationDispute(Base):
     created_at = Column(DateTime, default=now)
     updated_at = Column(DateTime, default=now, onupdate=now)
     resolved_at = Column(DateTime, nullable=True)
+
+
+# ============================================================
+# Sessions and login audit (never stores passwords or tokens)
+# ============================================================
+
+class UserSession(Base):
+    """One row per issued access token; revoking the row kills the token."""
+    __tablename__ = "user_sessions"
+
+    id = Column(String(32), primary_key=True)  # random id carried as the JWT "sid"
+    role = Column(String, nullable=False, index=True)
+    user_id = Column(Integer, nullable=True, index=True)  # NULL for the env-configured admin
+    ip = Column(String(45), nullable=True)
+    user_agent = Column(String(300), nullable=True)
+    device_hash = Column(String(64), nullable=True, index=True)
+    created_at = Column(DateTime, default=now)
+    last_seen_at = Column(DateTime, default=now)
+    expires_at = Column(DateTime, nullable=False, index=True)
+    revoked_at = Column(DateTime, nullable=True)
+
+
+class LoginAudit(Base):
+    """Security event log. LoginEvent (activity analytics) is unchanged."""
+    __tablename__ = "login_audit"
+
+    id = Column(Integer, primary_key=True)
+    event = Column(String, nullable=False, index=True)  # login, login_failed, login_blocked, register, logout, session_revoked
+    success = Column(Boolean, nullable=False, default=False)
+    role = Column(String, nullable=False, index=True)
+    user_id = Column(Integer, nullable=True, index=True)
+    identifier_hash = Column(String(64), nullable=True, index=True)  # keyed hash of the typed login name
+    ip = Column(String(45), nullable=True, index=True)
+    user_agent = Column(String(300), nullable=True)
+    session_id = Column(String(32), nullable=True)
+    new_device = Column(Boolean, nullable=False, default=False)
+    suspicious = Column(Boolean, nullable=False, default=False)
+    created_at = Column(DateTime, default=now, index=True)

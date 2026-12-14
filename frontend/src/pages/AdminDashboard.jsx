@@ -6,6 +6,7 @@ import LoadingSpinner from '../components/LoadingSpinner'
 import Badge from '../components/Badge'
 import Avatar from '../components/Avatar'
 import ReputationDisputesAdmin from '../components/ReputationDisputesAdmin'
+import LoginMonitor from '../components/LoginMonitor'
 import { useI18n } from '../i18n/I18nContext'
 
 function AdminLogin({ onSuccess }) {
@@ -134,7 +135,7 @@ export default function AdminDashboard() {
           <h1 className="font-display text-3xl font-bold">{t('navImpactDashboard')}</h1>
         </div>
         <button
-          onClick={() => { localStorage.removeItem('cropretain_admin_token'); setToken(null) }}
+          onClick={() => { api.logout(token).catch(() => {}); localStorage.removeItem('cropretain_admin_token'); setToken(null) }}
           className="text-sm text-ink/50 dark:text-paper/50 hover:underline"
         >
           {t('logout')}
@@ -271,6 +272,7 @@ export default function AdminDashboard() {
         </table>
       </div>
       <ReputationDisputesAdmin token={token} />
+      <LoginMonitor token={token} />
     </div>
   )
 }

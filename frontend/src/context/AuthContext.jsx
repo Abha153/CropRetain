@@ -45,6 +45,9 @@ export function AuthProvider({ children }) {
   }, [applySession])
 
   const logout = useCallback(() => {
+    // Revoke server-side; sign out locally even if the API is unreachable.
+    const current = localStorage.getItem('cropretain_token')
+    if (current) api.logout(current).catch(() => {})
     localStorage.removeItem('cropretain_token')
     localStorage.removeItem('cropretain_role')
     localStorage.removeItem('cropretain_user')

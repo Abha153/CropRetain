@@ -1,16 +1,17 @@
-fastapi==0.115.0
+fastapi==0.136.3
+starlette==1.3.1
 uvicorn[standard]==0.30.6
 sqlalchemy==2.0.35
 psycopg2-binary==2.9.9
 pydantic==2.14.4
 pydantic-settings==2.5.2
 email-validator==2.4.0
-python-jose[cryptography]==3.3.0
+python-jose[cryptography]==3.5.0
 passlib[bcrypt]==1.9.5
-python-multipart==0.0.9
+python-multipart==0.0.31
 bcrypt==5.1.0
 python-dotenv==1.2.4
-Pillow==10.4.0
+Pillow==13.0.0
 httpx==0.29.0
 pytest==9.2.0
 # ML price forecast runtime (inference only; training extras are in requirements-ml.txt / requirements-train.txt).

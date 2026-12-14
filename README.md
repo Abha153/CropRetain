@@ -165,6 +165,8 @@ All backend settings live in `backend/.env` (see `backend/.env.example`).
 |---|---|---|
 | `DATABASE_URL` | Local default, required in production | SQLAlchemy URL. Local default: `sqlite:///./cropretain.db`; PostgreSQL example: `postgresql+psycopg2://user:pass@host:5432/postgres?sslmode=require` |
 | `SECRET_KEY` | Yes in production | JWT signing key. If unset, a random one is generated at start-up (tokens reset on restart). |
+| `TRUSTED_PROXY_HOPS` | Behind a proxy | Proxies in front of the API (Render: 1); used for client IPs and rate limits |
+| `SMTP_HOST`, `SMTP_FROM`, ... | No | Sign-in email alerts; see [docs/SECURITY.md](docs/SECURITY.md) |
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD` | Yes in production | Protects `/admin/*`. A warning is logged if the demo default is used. |
 | `CORS_ORIGINS` | Yes in production | Comma-separated list of allowed frontend origins. |
 | `APP_ENV` | Yes in production | Set to `production` on real deployments: disables automatic demo seeding and refuses to create demo accounts. Default `development`. |

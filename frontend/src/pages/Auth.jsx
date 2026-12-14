@@ -204,7 +204,7 @@ export default function Auth({ mode = 'login' }) {
               </div>
               <div>
                 <label className="text-xs font-semibold text-ink/60 dark:text-paper/60 block mb-1">{t('auth.password')}</label>
-                <input type="password" required minLength={6} value={password} onChange={e => setPassword(e.target.value)} className="w-full border border-black/10 dark:border-white/15 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-forest/30 bg-white dark:bg-white/5 dark:text-paper" />
+                <input type="password" required minLength={8} maxLength={72} value={password} onChange={e => setPassword(e.target.value)} className="w-full border border-black/10 dark:border-white/15 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-forest/30 bg-white dark:bg-white/5 dark:text-paper" />
               </div>
               {userType === 'transporter' ? (
                 <>
